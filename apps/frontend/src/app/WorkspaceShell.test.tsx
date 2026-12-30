@@ -539,4 +539,36 @@ describe("WorkspaceShell", () => {
     fireEvent.click(screen.getByRole("tab", { name: "Model" }));
     expect(screen.getByTestId("scene-root-mock").getAttribute("data-has-sun")).toBe("true");
   });
+
+  it("switches view mode to Materials, renders wall/room quantities, and switches to Board Cut List tab", async () => {
+    const { api } = makeMockApi();
+    render(<WorkspaceShell apiClient={api} />);
+
+    await screen.findByText("Welcome to HomeTwin");
+    fireEvent.click(screen.getByRole("button", { name: "Create Project" }));
+    const hierarchy = await screen.findByRole("complementary", { name: "Scene hierarchy" });
+
+    fireEvent.click(within(hierarchy).getByRole("button", { name: "Add 4-Wall Room" }));
+
+    const materialsBtn = within(screen.getByRole("group", { name: "View mode" })).getByRole("button", {
+      name: "Materials",
+    });
+    fireEvent.click(materialsBtn);
+
+    expect(materialsBtn.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.queryByTestId("scene-root-mock")).toBeNull();
+
+    const materials = screen.getByRole("region", { name: "Materials and Cut List" });
+    expect(within(materials).getByText("4 walls · 1 room")).toBeTruthy();
+    expect(within(materials).getByTestId("quantity-wall-paint").textContent).toContain("L");
+    expect(within(materials).getByTestId("quantity-floor-area").textContent).toContain("m²");
+    expect(within(materials).getByTestId("quantity-perimeter").textContent).toContain("m");
+
+    fireEvent.click(within(materials).getByRole("tab", { name: "Board Cut List" }));
+    const cutListPanel = within(materials).getByRole("tabpanel", { name: "Board Cut List" });
+    expect(within(cutListPanel).getByLabelText("Stock lengths (m, comma-separated)")).toBeTruthy();
+    expect(within(cutListPanel).getByRole("button", { name: "Add Cut Row" })).toBeTruthy();
+    expect(within(cutListPanel).queryByTestId("cut-list-error")).toBeNull();
+  });
 });
+

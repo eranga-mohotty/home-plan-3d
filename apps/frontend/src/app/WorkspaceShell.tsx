@@ -35,6 +35,7 @@ import {
   validateFloorPlanFile,
   worldPointToAssetPixel,
 } from "../features/floorplan";
+import { MaterialsPanel } from "../features/materials";
 import {
   canRedoHistory,
   canUndoHistory,
@@ -103,9 +104,16 @@ import { InspectorPanel } from "./InspectorPanel";
 import "./WorkspaceShell.css";
 
 type HealthState = "checking" | "online" | "offline";
-type ViewMode = "2d" | "split" | "3d";
+type ViewMode = "2d" | "split" | "3d" | "materials";
 type LeftSidebarTab = "model" | "floorplan" | "sun";
 type SampleKey = "rect-room" | "pool-patio";
+
+const VIEW_MODE_LABELS: Record<ViewMode, string> = {
+  "2d": "2D",
+  split: "Split",
+  "3d": "3D",
+  materials: "Materials",
+};
 
 export type WorkspaceApiClient = Pick<
   ApiClient,
@@ -1251,7 +1259,7 @@ export function WorkspaceShell({ apiClient }: WorkspaceShellProps) {
         <div className="ht-ws-topbar-center">
           {workspace && (
             <div className="ht-ws-segmented" role="group" aria-label="View mode">
-              {(["2d", "split", "3d"] as const).map((mode) => (
+              {(["2d", "split", "3d", "materials"] as const).map((mode) => (
                 <button
                   key={mode}
                   type="button"
@@ -1259,7 +1267,7 @@ export function WorkspaceShell({ apiClient }: WorkspaceShellProps) {
                   aria-pressed={viewMode === mode}
                   onClick={() => setViewMode(mode)}
                 >
-                  {mode === "2d" ? "2D" : mode === "split" ? "Split" : "3D"}
+                  {VIEW_MODE_LABELS[mode]}
                 </button>
               ))}
             </div>
@@ -1520,7 +1528,15 @@ export function WorkspaceShell({ apiClient }: WorkspaceShellProps) {
             )}
           </div>
 
-          <main className={`ht-viewport ht-viewport-${viewMode}`} aria-label="Workspace viewport">
+          <main
+            className={`ht-viewport ht-viewport-${viewMode}`}
+            aria-label="Workspace viewport"
+            style={
+              viewMode === "materials"
+                ? { gridTemplateColumns: "minmax(0, 1fr)", gridTemplateRows: "minmax(0, 1fr)" }
+                : undefined
+            }
+          >
             {(viewMode === "2d" || viewMode === "split") && (
               <div className="ht-viewport-pane">
                 <PlanEditor2D
@@ -1562,6 +1578,34 @@ export function WorkspaceShell({ apiClient }: WorkspaceShellProps) {
                   ghostObjects={ghostObjects}
                   sunSlot={sunSlot}
                 />
+              </div>
+            )}
+            {viewMode === "materials" && (
+              <div
+                className="ht-viewport-pane"
+                style={{
+                  overflowY: "auto",
+                  padding: "16px 20px",
+                  background: "#f8fafc",
+                }}
+              >
+                <div
+                  style={{
+                    width: "100%",
+                    boxSizing: "border-box",
+                    background: "#ffffff",
+                    border: "1px solid #cbd5e1",
+                    borderRadius: "10px",
+                    boxShadow: "0 1px 3px rgba(15, 23, 42, 0.06)",
+                  }}
+                >
+                  <MaterialsPanel
+                    projectName={workspace.project.name}
+                    walls={activeFloor.walls}
+                    rooms={activeFloor.rooms}
+                    displayUnitSystem={workspace.project.displayUnitSystem}
+                  />
+                </div>
               </div>
             )}
           </main>

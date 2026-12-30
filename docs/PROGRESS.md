@@ -1,8 +1,8 @@
 # HomeTwin — Implementation Progress Checkpoint (`docs/PROGRESS.md`)
 
-**Active Phase:** Phase 6 — Material Estimates & 1D Board Cut Lists  
-**Next Queued Task:** `P6.3` (mount `MaterialsPanel` + Playwright E2E #6)  
-**Last Verified Commit:** `19ed17e` (`phase-4-complete`; Phase 5 pending tag `phase-5-complete`)
+**Active Phase:** Phase 7 — Advanced Capture, Rich glTF Assets & Optional WebGPU Upgrades  
+**Next Queued Task:** `P7.1`–`P7.3` (wire alignment overlay, glTF helper, and `preferWebGPU` toggle)  
+**Last Verified Commit:** `4b0085f` (`phase-5-complete`; Phase 6 pending tag `phase-6-complete`)
 
 ---
 
@@ -44,9 +44,9 @@
 - [x] `P5.3` — Register Solar Tools in `ToolDispatcher`
 
 ### Phase 6 — Material Estimates & 1D Board Cut Lists
-- [ ] `P6.1` — Surface & Linear Quantity Engine
-- [ ] `P6.2` — 1D Cutting-Stock Optimizer (Best-Fit Decreasing)
-- [ ] `P6.3` — Materials & Cut-List UI, Pricing & Report Export
+- [x] `P6.1` — Surface & Linear Quantity Engine
+- [x] `P6.2` — 1D Cutting-Stock Optimizer (Best-Fit Decreasing)
+- [x] `P6.3` — Materials & Cut-List UI, Pricing & Report Export
 
 ### Phase 7 — Advanced Capture, Rich glTF Assets & Optional WebGPU Upgrades
 - [ ] `P7.1` — glTF/GLB Asset Library Bound to Domain Dimensions
@@ -175,5 +175,18 @@
   - Solar tools (`calculate_sun_position`, `calculate_shadow_preview`) were already registered and tested in `ToolDispatcher.ts` in Phase 4.
   - `SunRig` controls day/night ambient dimming cleanly when mounted inside `SceneRoot.sunSlot` (`PCFShadowMap` via `<Canvas shadows="percentage">`).
   - Pre-completed Phase 6 slices (`materials*`, `cut-list*`, `features/materials/`) remain uncommitted for Phase 6 commit.
+
+### 2026-12-30 — Tasks P6.1–P6.3 (Phase 6 Complete)
+- **Files changed:**
+  - `packages/geometry-core/src/{materials.ts,materials.test.ts,cut-list.ts,cut-list.test.ts,index.ts}`
+  - `apps/frontend/src/features/materials/{materialsViewModel.ts,materialsViewModel.test.ts,BoardCutDiagram.tsx,MaterialsPanel.tsx,MaterialsPanel.test.tsx,Materials.css,index.ts}`
+  - `apps/frontend/src/app/{WorkspaceShell.tsx,WorkspaceShell.test.tsx}`
+  - `tests/e2e/phase6.spec.ts`, `docs/PROGRESS.md`
+- **Commands run:** `pnpm --filter @hometwin/frontend build && pnpm exec eslint apps/frontend/ && pnpm exec vitest run apps/frontend/`, `pnpm test:e2e`, `pnpm exec eslint tests/e2e/`
+- **Results:** PASS — `apps/frontend` built, ESLint clean (0 errors/warnings), frontend Vitest passed (`17/17` test files, `88/88` tests — pre-Phase-7), Playwright E2E #1–#6 passed (`6/6` in 1.0m, 0 console errors, 0 page errors).
+- **Known issues / notes:**
+  - Material & cut-list AI tools (`estimate_material_quantity`, `optimise_board_cut_list`) were already wired and tested in `ToolDispatcher.ts` in Phase 4.
+  - Zero fabricated prices: unit-price inputs default blank and display `"Enter unit price"` until explicitly entered.
+  - Phase 7 core slices (`gltfAssetSupport*`, `features/alignment/`) remain uncommitted pending Phase 7 wiring & tag.
 
 
