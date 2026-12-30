@@ -1,4 +1,4 @@
-import { SceneObjectSchema, type ToolDefinition } from "@hometwin/shared-schemas";
+import { ScenarioOperationSchema, type ToolDefinition } from "@hometwin/shared-schemas";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   AnthropicProvider,
@@ -37,11 +37,6 @@ const BASE_TURN_INPUT: ProviderTurnInput = {
     floors: [{ id: "floor-ground" }],
   }),
 };
-
-const AddObjectPayloadSchema = SceneObjectSchema.innerType().omit({
-  id: true,
-  status: true,
-});
 
 function mockJsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -117,7 +112,7 @@ describe("FakeAssistantProvider", () => {
 
     const turn1 = await provider.completeTurn(BASE_TURN_INPUT);
     expect(turn1.finishReason).toBe("tool_calls");
-    expect(turn1.toolCalls.map((tc) => tc.name)).toEqual(["create_scenario"]);
+    expect(turn1.toolCalls.map((tc) => tc.name)).toEqual(["create_scenario_draft"]);
     expect(turn1.toolCalls[0]?.args.projectId).toBe("proj-pool-01");
 
     const turn2Input: ProviderTurnInput = {
@@ -127,10 +122,10 @@ describe("FakeAssistantProvider", () => {
         {
           role: "tool",
           toolCallId: "fake-call-1",
-          toolName: "create_scenario",
+          toolName: "create_scenario_draft",
           content: JSON.stringify({
             ok: true,
-            toolName: "create_scenario",
+            toolName: "create_scenario_draft",
             data: { scenarioId: "scen-abc-123", status: "draft" },
             warnings: [],
             errors: [],
@@ -140,17 +135,24 @@ describe("FakeAssistantProvider", () => {
     };
 
     const turn2 = await provider.completeTurn(turn2Input);
-    expect(turn2.toolCalls.map((tc) => tc.name)).toEqual(["add_object"]);
+    expect(turn2.toolCalls.map((tc) => tc.name)).toEqual(["apply_scenario_operations"]);
     expect(turn2.toolCalls[0]?.args.scenarioId).toBe("scen-abc-123");
 
-    const objectArg = turn2.toolCalls[0]?.args.object;
-    const parsedObject = AddObjectPayloadSchema.safeParse(objectArg);
-    expect(parsedObject.success).toBe(true);
-    if (parsedObject.success) {
-      expect(parsedObject.data.floorId).toBe("floor-ground");
-      expect(parsedObject.data.geometryType).toBe("pergola_frame");
-      expect(parsedObject.data.measurement.sourceType).toBe("assumed");
-      expect(parsedObject.data.measurement.verifiedByUser).toBe(false);
+    const operations = turn2.toolCalls[0]?.args.operations;
+    expect(Array.isArray(operations)).toBe(true);
+    const firstOp = Array.isArray(operations) ? operations[0] : undefined;
+    const parsedOp = ScenarioOperationSchema.safeParse(firstOp);
+    expect(parsedOp.success).toBe(true);
+    if (parsedOp.success) {
+      expect(parsedOp.data.type).toBe("ADD_OBJECT");
+      if (parsedOp.data.type === "ADD_OBJECT") {
+        expect(parsedOp.data.object.id).toBe("pergola-draft-1");
+        expect(parsedOp.data.object.status).toBe("proposed");
+        expect(parsedOp.data.object.floorId).toBe("floor-ground");
+        expect(parsedOp.data.object.geometryType).toBe("pergola_frame");
+        expect(parsedOp.data.object.measurement.sourceType).toBe("assumed");
+        expect(parsedOp.data.object.measurement.verifiedByUser).toBe(false);
+      }
     }
 
     const turn3 = await provider.completeTurn(turn2Input);
@@ -159,6 +161,7 @@ describe("FakeAssistantProvider", () => {
       "validate_scenario",
     ]);
     expect(turn3.toolCalls[0]?.args.scenarioId).toBe("scen-abc-123");
+    expect(turn3.toolCalls[1]?.args.scenarioId).toBe("scen-abc-123");
 
     const turn4 = await provider.completeTurn(turn2Input);
     expect(turn4.finishReason).toBe("stop");

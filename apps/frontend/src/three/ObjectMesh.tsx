@@ -1,7 +1,7 @@
 import type { ThreeEvent } from "@react-three/fiber";
 import type { SceneObject } from "@hometwin/shared-schemas";
 import { useEffect, useMemo } from "react";
-import { ExtrudeGeometry, Shape } from "three";
+import { ExtrudeGeometry, type Group, Shape } from "three";
 import {
   buildObjectRenderDescriptor,
   type ExtrudedPolygonDescriptor,
@@ -14,6 +14,8 @@ export interface ObjectMeshProps {
   object: SceneObject;
   isSelected?: boolean;
   ghostMode?: ObjectGhostMode;
+  /** Optional dimension-fitted glTF/GLB visual preview; owner handles disposal. */
+  customGltfGroup?: Group | null;
   onSelect?: (entity: SelectedSceneEntity) => void;
 }
 
@@ -98,6 +100,7 @@ export function ObjectMesh({
   object,
   isSelected = false,
   ghostMode = "normal",
+  customGltfGroup = null,
   onSelect,
 }: ObjectMeshProps) {
   const descriptor = useMemo(
@@ -118,11 +121,35 @@ export function ObjectMesh({
       rotation={[0, descriptor.rotationY, 0]}
       onClick={handleClick}
     >
-      {descriptor.parts.map((part) => (
-        <PrimitivePartMesh key={part.key} part={part} />
-      ))}
-      {descriptor.extrudePolygon && (
-        <ExtrudedPolygonMesh descriptor={descriptor.extrudePolygon} />
+      {customGltfGroup ? (
+        <>
+          <primitive object={customGltfGroup} dispose={null} />
+          {/* Authoritative domain-bound hitbox kept invisible (raycastable) for selection. */}
+          <mesh
+            name={`object-bounds-${object.id}`}
+            position={[0, descriptor.bounds.centerY, 0]}
+            castShadow={false}
+            receiveShadow={false}
+          >
+            <boxGeometry
+              args={[
+                descriptor.bounds.width,
+                descriptor.bounds.height,
+                descriptor.bounds.depth,
+              ]}
+            />
+            <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+          </mesh>
+        </>
+      ) : (
+        <>
+          {descriptor.parts.map((part) => (
+            <PrimitivePartMesh key={part.key} part={part} />
+          ))}
+          {descriptor.extrudePolygon && (
+            <ExtrudedPolygonMesh descriptor={descriptor.extrudePolygon} />
+          )}
+        </>
       )}
       {isSelected && (
         <mesh position={[0, descriptor.bounds.centerY, 0]}>

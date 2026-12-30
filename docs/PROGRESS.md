@@ -1,8 +1,8 @@
 # HomeTwin — Implementation Progress Checkpoint (`docs/PROGRESS.md`)
 
-**Active Phase:** Phase 7 — Advanced Capture, Rich glTF Assets & Optional WebGPU Upgrades  
-**Next Queued Task:** `P7.1`–`P7.3` (wire alignment overlay, glTF helper, and `preferWebGPU` toggle)  
-**Last Verified Commit:** `4b0085f` (`phase-5-complete`; Phase 6 pending tag `phase-6-complete`)
+**Active Phase:** Complete — Phases 0–7 Implemented & Verified  
+**Next Queued Task:** *(none — all planned phases complete)*  
+**Last Verified Commit:** `cbb8fb1` (`phase-6-complete`; Phase 7 pending tag `phase-7-complete`)
 
 ---
 
@@ -49,9 +49,9 @@
 - [x] `P6.3` — Materials & Cut-List UI, Pricing & Report Export
 
 ### Phase 7 — Advanced Capture, Rich glTF Assets & Optional WebGPU Upgrades
-- [ ] `P7.1` — glTF/GLB Asset Library Bound to Domain Dimensions
-- [ ] `P7.2` — LiDAR / Point-Cloud / Photo Reference Alignment
-- [ ] `P7.3` — WebGPU Performance Mode (`WebGPURenderer`)
+- [x] `P7.1` — glTF/GLB Asset Library Bound to Domain Dimensions
+- [x] `P7.2` — LiDAR / Point-Cloud / Photo Reference Alignment
+- [x] `P7.3` — WebGPU Performance Mode (`WebGPURenderer`)
 
 ---
 
@@ -188,5 +188,21 @@
   - Material & cut-list AI tools (`estimate_material_quantity`, `optimise_board_cut_list`) were already wired and tested in `ToolDispatcher.ts` in Phase 4.
   - Zero fabricated prices: unit-price inputs default blank and display `"Enter unit price"` until explicitly entered.
   - Phase 7 core slices (`gltfAssetSupport*`, `features/alignment/`) remain uncommitted pending Phase 7 wiring & tag.
+
+### 2026-12-30 — Tasks P7.1–P7.3 & Final Polish (Phase 7 Complete — All Phases 0–7 Done)
+- **Files changed:**
+  - `apps/frontend/src/three/{gltfAssetSupport.ts,gltfAssetSupport.test.ts,AlignmentOverlay.tsx,ObjectMesh.tsx,SceneRoot.tsx,index.ts}`
+  - `apps/frontend/src/features/alignment/{pointCloudModel.ts,pointCloudModel.test.ts,AlignmentPanel.tsx,AlignmentPanel.test.tsx,Alignment.css,index.ts}`
+  - `apps/frontend/src/app/{InspectorPanel.tsx,WorkspaceShell.tsx,WorkspaceShell.test.tsx}`
+  - `apps/backend/src/api/{projects.routes.ts,projects.routes.test.ts}`, `apps/backend/src/server.ts`
+  - `apps/backend/src/infrastructure/ai/{FakeAssistantProvider.ts,aiProviders.test.ts}`
+  - `docs/PROGRESS.md`
+- **Commands run:** `pnpm build && pnpm lint && pnpm test && pnpm test:e2e`
+- **Results:** PASS — all 4 workspaces built, ESLint + recursive typecheck clean (0 errors/warnings), Vitest passed (**`45/45` test files, `299/299` tests**), Playwright E2E #1–#6 passed (**`6/6` in 57.8s**, 0 unexpected console/page errors).
+- **Known issues / notes:**
+  - Wired `assetStorage.deleteProjectAssets(id)` into `DELETE /api/projects/:id` so floor-plan assets are deleted from disk alongside SQLite FK cascade.
+  - Aligned `FakeAssistantProvider.createDefaultRenovationScript` to registered `ToolDispatcher` names (`create_scenario_draft`, `apply_scenario_operations`, `validate_scenario`).
+  - `AlignmentPanel` revokes local reference photo object URLs on unmount (point-cloud `Float32Array` layers persist across tab switches); `preferWebGPU` defaults `false` and lazy-loads `three/webgpu` with automatic WebGL2 fallback when toggled on.
+  - Only benign warning across E2E runs is R3F `9.8.2`'s internal `THREE.Clock` deprecation notice (zero `THREE.Clock` references in repo source).
 
 

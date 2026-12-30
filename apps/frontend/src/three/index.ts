@@ -1,4 +1,6 @@
+export { AlignmentOverlay, type AlignmentOverlayProps } from "./AlignmentOverlay";
 export * from "./createRenderer";
+export * from "./gltfAssetSupport";
 export * from "./ObjectMesh";
 export * from "./RoomPreview";
 export * from "./roomPreviewModel";

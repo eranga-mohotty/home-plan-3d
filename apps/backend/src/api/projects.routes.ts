@@ -12,6 +12,10 @@ import {
   type HomeTwinDatabase,
 } from "../infrastructure/db/index.js";
 import {
+  AssetStorageError,
+  type AssetStorage,
+} from "../infrastructure/storage/index.js";
+import {
   CreateProjectBodySchema,
   PatchProjectBodySchema,
   ProjectIdParamsSchema,
@@ -25,13 +29,14 @@ import {
 
 interface ProjectRoutesOptions {
   db: Kysely<HomeTwinDatabase>;
+  assetStorage?: AssetStorage;
 }
 
 export const projectRoutes: FastifyPluginAsync<ProjectRoutesOptions> = async (
   server,
   options,
 ) => {
-  const { db } = options;
+  const { db, assetStorage } = options;
   const projectRepo = new ProjectRepository(db);
   const scenarioRepo = new ScenarioRepository(db);
 
@@ -222,9 +227,26 @@ export const projectRoutes: FastifyPluginAsync<ProjectRoutesOptions> = async (
       return sendError(reply, 400, "ERR_VALIDATION", "Invalid project id");
     }
 
-    const deleted = await projectRepo.deleteById(params.data.id);
+    const deleted = await db.transaction().execute(async (trx) => {
+      const txProjects = new ProjectRepository(trx);
+      return txProjects.deleteById(params.data.id);
+    });
     if (!deleted) {
       return sendError(reply, 404, "ERR_NOT_FOUND", "Project not found");
+    }
+    if (assetStorage) {
+      try {
+        await assetStorage.deleteProjectAssets(params.data.id);
+      } catch (error) {
+        if (error instanceof AssetStorageError && error.code === "ERR_INVALID_PATH") {
+          request.log.warn(
+            { projectId: params.data.id, errCode: error.code },
+            "Skipped asset cleanup for project id outside storage naming rules",
+          );
+        } else {
+          throw error;
+        }
+      }
     }
     return reply.code(204).send();
   });

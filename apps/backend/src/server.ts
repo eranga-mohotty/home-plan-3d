@@ -74,7 +74,7 @@ export function buildServer(options: BuildServerOptions = {}): FastifyInstance {
     timestamp: new Date().toISOString(),
   }));
 
-  server.register(projectRoutes, { db });
+  server.register(projectRoutes, { db, assetStorage });
   server.register(scenarioRoutes, { db });
   server.register(floorplanRoutes, {
     db,

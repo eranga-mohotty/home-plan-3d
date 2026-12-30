@@ -18,6 +18,7 @@ import {
 import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import rawPoolPatio from "../../../../samples/pool-patio.hometwin.json";
 import rawRectRoom from "../../../../samples/rect-room.hometwin.json";
+import { type AlignmentLayerData, AlignmentPanel } from "../features/alignment";
 import { AssistantDrawer } from "../features/assistant";
 import { PlanEditor2D } from "../features/editor-2d";
 import {
@@ -98,15 +99,26 @@ import {
   replacePlanFloor,
   updateEntityProvenance,
 } from "../shared/workspaceModel";
-import { SceneRoot, SunRig } from "../three";
+import {
+  AlignmentOverlay,
+  loadGlbModel,
+  type LoadedGlbModel,
+  SceneRoot,
+  SunRig,
+} from "../three";
 import { HierarchyPanel } from "./HierarchyPanel";
-import { InspectorPanel } from "./InspectorPanel";
+import { type AttachedGlbSummary, InspectorPanel } from "./InspectorPanel";
 import "./WorkspaceShell.css";
 
 type HealthState = "checking" | "online" | "offline";
 type ViewMode = "2d" | "split" | "3d" | "materials";
-type LeftSidebarTab = "model" | "floorplan" | "sun";
+type LeftSidebarTab = "model" | "floorplan" | "sun" | "align";
 type SampleKey = "rect-room" | "pool-patio";
+
+interface CustomGltfEntry {
+  model: LoadedGlbModel;
+  fileName: string;
+}
 
 const VIEW_MODE_LABELS: Record<ViewMode, string> = {
   "2d": "2D",
@@ -278,12 +290,56 @@ export function WorkspaceShell({ apiClient }: WorkspaceShellProps) {
   const [sunDate, setSunDate] = useState<string>(DEFAULT_SUN_STUDY_DATE);
   const [sunMinutes, setSunMinutes] = useState<number>(INITIAL_SUN_STUDY_MINUTES);
   const [sunStudyEnabled, setSunStudyEnabled] = useState(false);
+  const [alignmentLayer, setAlignmentLayer] = useState<AlignmentLayerData | null>(null);
+  const [preferWebGPU, setPreferWebGPU] = useState(false);
+  const [customGltfEntries, setCustomGltfEntries] = useState<Record<string, CustomGltfEntry>>({});
 
   const activeRequestRef = useRef(0);
   const draftOpsQueueRef = useRef<Promise<void>>(Promise.resolve());
   const draftOpsPendingCountRef = useRef(0);
   const draftSyncFailedRef = useRef(false);
   const diffRequestSeqRef = useRef(0);
+  const customGltfEntriesRef = useRef<Record<string, CustomGltfEntry>>({});
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      for (const entry of Object.values(customGltfEntriesRef.current)) {
+        entry.model.dispose();
+      }
+      customGltfEntriesRef.current = {};
+    };
+  }, []);
+
+  const clearAlignmentLayer = useCallback(() => {
+    setAlignmentLayer((prev) => {
+      if (prev?.photoObjectUrl && typeof URL !== "undefined" && typeof URL.revokeObjectURL === "function") {
+        URL.revokeObjectURL(prev.photoObjectUrl);
+      }
+      return null;
+    });
+  }, []);
+
+  const disposeAllGltfModels = useCallback(() => {
+    for (const entry of Object.values(customGltfEntriesRef.current)) {
+      entry.model.dispose();
+    }
+    customGltfEntriesRef.current = {};
+    setCustomGltfEntries({});
+  }, []);
+
+  const handleClearGlb = useCallback((objectId: string) => {
+    const existing = customGltfEntriesRef.current[objectId];
+    if (!existing) return;
+    existing.model.dispose();
+    const next = Object.fromEntries(
+      Object.entries(customGltfEntriesRef.current).filter(([id]) => id !== objectId),
+    );
+    customGltfEntriesRef.current = next;
+    setCustomGltfEntries(next);
+  }, []);
 
   const resetScenarioUi = useCallback((clearHistory = true) => {
     diffRequestSeqRef.current += 1;
@@ -464,6 +520,74 @@ export function WorkspaceShell({ apiClient }: WorkspaceShellProps) {
     [activeSunResult],
   );
 
+  const alignmentSlot = useMemo(
+    () =>
+      alignmentLayer?.kind === "point_cloud" && alignmentLayer.pointCloud ? (
+        <AlignmentOverlay layer={alignmentLayer} />
+      ) : undefined,
+    [alignmentLayer],
+  );
+
+  const customGltfModels = useMemo<Readonly<Record<string, LoadedGlbModel>> | undefined>(() => {
+    const entries = Object.entries(customGltfEntries);
+    if (entries.length === 0) return undefined;
+    const models: Record<string, LoadedGlbModel> = {};
+    for (const [id, entry] of entries) {
+      models[id] = entry.model;
+    }
+    return models;
+  }, [customGltfEntries]);
+
+  const attachedGlbByObjectId = useMemo<Readonly<Record<string, AttachedGlbSummary>>>(() => {
+    const summaries: Record<string, AttachedGlbSummary> = {};
+    for (const [id, entry] of Object.entries(customGltfEntries)) {
+      summaries[id] = { fileName: entry.fileName, assetVersion: entry.model.assetVersion };
+    }
+    return summaries;
+  }, [customGltfEntries]);
+
+  const handleAttachGlb = useCallback(
+    async (objectId: string, file: File) => {
+      const target = activeFloor?.objects.find((obj) => obj.id === objectId);
+      if (!target) {
+        throw new Error("Selected object is no longer present on the active floor.");
+      }
+      const projectSeq = activeRequestRef.current;
+      const loaded = await loadGlbModel(file, target.dimensions);
+      if (!mountedRef.current || projectSeq !== activeRequestRef.current) {
+        loaded.dispose();
+        return;
+      }
+      const previous = customGltfEntriesRef.current[objectId];
+      if (previous) {
+        previous.model.dispose();
+      }
+      const next = {
+        ...customGltfEntriesRef.current,
+        [objectId]: { model: loaded, fileName: file.name },
+      };
+      customGltfEntriesRef.current = next;
+      setCustomGltfEntries(next);
+    },
+    [activeFloor],
+  );
+
+  // Keep dimension-fitted glTF previews synchronized with authoritative object dimensions.
+  useEffect(() => {
+    if (!activeFloor) return;
+    for (const obj of activeFloor.objects) {
+      const entry = customGltfEntries[obj.id];
+      if (!entry) continue;
+      const { scale, position, targetDimensions } = entry.model.transform;
+      const rx = obj.dimensions.width / targetDimensions.width;
+      const ry = obj.dimensions.height / targetDimensions.height;
+      const rz = obj.dimensions.depth / targetDimensions.depth;
+      entry.model.group.scale.set(scale.x * rx, scale.y * ry, scale.z * rz);
+      entry.model.group.position.set(position.x * rx, position.y * ry, position.z * rz);
+      entry.model.group.updateMatrixWorld(true);
+    }
+  }, [activeFloor, customGltfEntries]);
+
   const projectMeta = useMemo(
     () =>
       workspace
@@ -632,6 +756,8 @@ export function WorkspaceShell({ apiClient }: WorkspaceShellProps) {
       setSelectedEntity(null);
       setAssistantOpen(false);
       setSunStudyEnabled(false);
+      clearAlignmentLayer();
+      disposeAllGltfModels();
       resetScenarioUi(true);
       await refreshFloorPlans(loaded.project.id, requestSeq);
     } catch (error) {
@@ -662,6 +788,8 @@ export function WorkspaceShell({ apiClient }: WorkspaceShellProps) {
       setSelectedEntity(null);
       setAssistantOpen(false);
       setSunStudyEnabled(false);
+      clearAlignmentLayer();
+      disposeAllGltfModels();
       resetScenarioUi(true);
       resetFloorPlanUi([]);
     } catch (error) {
@@ -689,6 +817,8 @@ export function WorkspaceShell({ apiClient }: WorkspaceShellProps) {
       setSelectedEntity(null);
       setAssistantOpen(false);
       setSunStudyEnabled(false);
+      clearAlignmentLayer();
+      disposeAllGltfModels();
       resetScenarioUi(true);
       await refreshFloorPlans(imported.project.id, requestSeq);
     } catch (error) {
@@ -1288,6 +1418,18 @@ export function WorkspaceShell({ apiClient }: WorkspaceShellProps) {
               ))}
             </div>
           )}
+
+          {workspace && (
+            <button
+              type="button"
+              className={`ht-ws-btn ht-ws-btn-sm${preferWebGPU ? " ht-ws-btn-primary" : ""}`}
+              aria-pressed={preferWebGPU}
+              title="Opt-in WebGPU renderer (auto-falls back to WebGL2)"
+              onClick={() => setPreferWebGPU((prev) => !prev)}
+            >
+              WebGPU
+            </button>
+          )}
         </div>
 
         <div className="ht-ws-topbar-right">
@@ -1416,13 +1558,13 @@ export function WorkspaceShell({ apiClient }: WorkspaceShellProps) {
                 className="ht-ws-segmented"
                 role="tablist"
                 aria-label="Sidebar mode"
-                style={{ width: "100%", display: "grid", gridTemplateColumns: "1fr 1.35fr 1.15fr" }}
+                style={{ width: "100%", display: "grid", gridTemplateColumns: "0.9fr 1.4fr 1.25fr 0.85fr" }}
               >
                 <button
                   type="button"
                   role="tab"
                   className={`ht-ws-seg-btn${leftTab === "model" ? " ht-ws-seg-btn-active" : ""}`}
-                  style={{ padding: "0 4px", whiteSpace: "nowrap" }}
+                  style={{ padding: "0 2px", fontSize: "10.5px", whiteSpace: "nowrap" }}
                   aria-selected={leftTab === "model"}
                   onClick={() => setLeftTab("model")}
                 >
@@ -1432,7 +1574,7 @@ export function WorkspaceShell({ apiClient }: WorkspaceShellProps) {
                   type="button"
                   role="tab"
                   className={`ht-ws-seg-btn${leftTab === "floorplan" ? " ht-ws-seg-btn-active" : ""}`}
-                  style={{ padding: "0 4px", whiteSpace: "nowrap" }}
+                  style={{ padding: "0 2px", fontSize: "10.5px", whiteSpace: "nowrap" }}
                   aria-selected={leftTab === "floorplan"}
                   onClick={() => setLeftTab("floorplan")}
                 >
@@ -1442,11 +1584,21 @@ export function WorkspaceShell({ apiClient }: WorkspaceShellProps) {
                   type="button"
                   role="tab"
                   className={`ht-ws-seg-btn${leftTab === "sun" ? " ht-ws-seg-btn-active" : ""}`}
-                  style={{ padding: "0 4px", whiteSpace: "nowrap" }}
+                  style={{ padding: "0 2px", fontSize: "10.5px", whiteSpace: "nowrap" }}
                   aria-selected={leftTab === "sun"}
                   onClick={() => setLeftTab("sun")}
                 >
                   Sun Study
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  className={`ht-ws-seg-btn${leftTab === "align" ? " ht-ws-seg-btn-active" : ""}`}
+                  style={{ padding: "0 2px", fontSize: "10.5px", whiteSpace: "nowrap" }}
+                  aria-selected={leftTab === "align"}
+                  onClick={() => setLeftTab("align")}
+                >
+                  Align
                 </button>
               </div>
             </div>
@@ -1491,7 +1643,7 @@ export function WorkspaceShell({ apiClient }: WorkspaceShellProps) {
                   onClearError={() => setFloorPlanError(null)}
                 />
               </aside>
-            ) : (
+            ) : leftTab === "sun" ? (
               <aside className="ht-panel" aria-label="Sun study manager" style={{ flex: 1 }}>
                 <label
                   style={{
@@ -1524,6 +1676,10 @@ export function WorkspaceShell({ apiClient }: WorkspaceShellProps) {
                   onMinutesChange={setSunMinutes}
                   onLocationChange={handleUpdateLocation}
                 />
+              </aside>
+            ) : (
+              <aside className="ht-panel" aria-label="Alignment manager" style={{ flex: 1 }}>
+                <AlignmentPanel layer={alignmentLayer} onLayerChange={setAlignmentLayer} />
               </aside>
             )}
           </div>
@@ -1575,8 +1731,11 @@ export function WorkspaceShell({ apiClient }: WorkspaceShellProps) {
                   floor={activeFloor}
                   selectedEntity={selectedEntity}
                   onSelectEntity={setSelectedEntity}
+                  preferWebGPU={preferWebGPU}
                   ghostObjects={ghostObjects}
                   sunSlot={sunSlot}
+                  alignmentSlot={alignmentSlot}
+                  customGltfModels={customGltfModels}
                 />
               </div>
             )}
@@ -1616,6 +1775,9 @@ export function WorkspaceShell({ apiClient }: WorkspaceShellProps) {
             floor={activeFloor}
             unitSystem={unitSystem}
             selectedEntity={selectedEntity}
+            attachedGlbByObjectId={attachedGlbByObjectId}
+            onAttachGlb={handleAttachGlb}
+            onClearGlb={handleClearGlb}
             onUpdateProject={updateProjectFields}
             onUpdateFloorCeiling={(ceilingHeight) =>
               handleChangeFloor({ ...activeFloor, floor: { ...activeFloor.floor, ceilingHeight } })
@@ -1658,6 +1820,7 @@ export function WorkspaceShell({ apiClient }: WorkspaceShellProps) {
               })
             }
             onDeleteObject={(objectId) => {
+              handleClearGlb(objectId);
               handleChangeFloor({
                 ...activeFloor,
                 objects: activeFloor.objects.filter((o) => o.id !== objectId),

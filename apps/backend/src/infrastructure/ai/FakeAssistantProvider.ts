@@ -119,7 +119,7 @@ function readScenarioIdFromToolMessages(
 ): string {
   for (let i = input.messages.length - 1; i >= 0; i -= 1) {
     const msg = input.messages[i];
-    if (!msg || msg.role !== "tool" || msg.toolName !== "create_scenario") {
+    if (!msg || msg.role !== "tool" || msg.toolName !== "create_scenario_draft") {
       continue;
     }
     try {
@@ -171,7 +171,7 @@ export function createDefaultRenovationScript(
       toolCalls: [
         {
           id: "fake-call-1",
-          name: "create_scenario",
+          name: "create_scenario_draft",
           args: {
             projectId: resolveProjectId(input),
             name: scenarioName,
@@ -192,37 +192,44 @@ export function createDefaultRenovationScript(
         toolCalls: [
           {
             id: "fake-call-2",
-            name: "add_object",
+            name: "apply_scenario_operations",
             args: {
               projectId: resolveProjectId(input),
               scenarioId,
-              object: {
-                floorId: resolveFloorId(input),
-                parentAreaId: options.parentAreaId ?? null,
-                name: objectName,
-                category: "pergola",
-                geometryType: "pergola_frame",
-                position: { x: 2.5, y: 0, z: 2.0 },
-                rotationDeg: 0,
-                dimensions: { width: 3.6, height: 2.6, depth: 3.0 },
-                castsShadow: true,
-                material: "timber_cedar",
-                colorHex: "#A67B5B",
-                clearance: {
-                  frontMeters: 1.0,
-                  backMeters: 0.2,
-                  leftMeters: 0.2,
-                  rightMeters: 0.2,
-                  topMeters: 0.2,
-                  reason: "Maintain 1.0 m clear walking path from the house.",
+              operations: [
+                {
+                  type: "ADD_OBJECT",
+                  object: {
+                    id: "pergola-draft-1",
+                    floorId: resolveFloorId(input),
+                    parentAreaId: options.parentAreaId ?? null,
+                    name: objectName,
+                    category: "pergola",
+                    geometryType: "pergola_frame",
+                    position: { x: 2.5, y: 0, z: 2.0 },
+                    rotationDeg: 0,
+                    dimensions: { width: 3.6, height: 2.6, depth: 3.0 },
+                    castsShadow: true,
+                    material: "timber_cedar",
+                    colorHex: "#A67B5B",
+                    status: "proposed",
+                    clearance: {
+                      frontMeters: 1.0,
+                      backMeters: 0.2,
+                      leftMeters: 0.2,
+                      rightMeters: 0.2,
+                      topMeters: 0.2,
+                      reason: "Maintain 1.0 m clear walking path from the house.",
+                    },
+                    measurement: {
+                      sourceType: "assumed",
+                      notes: "Assumed pergola dimensions for draft review; verify on site.",
+                      verifiedByUser: false,
+                      updatedAt: timestamp,
+                    },
+                  },
                 },
-                measurement: {
-                  sourceType: "assumed",
-                  notes: "Assumed pergola dimensions for draft review; verify on site.",
-                  verifiedByUser: false,
-                  updatedAt: timestamp,
-                },
-              },
+              ],
             },
           },
         ],

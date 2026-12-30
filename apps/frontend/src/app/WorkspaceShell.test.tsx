@@ -11,23 +11,30 @@ vi.mock("../three", () => ({
   SceneRoot: ({
     floor,
     selectedEntity,
+    preferWebGPU = false,
     ghostObjects,
     sunSlot,
+    alignmentSlot,
   }: {
     floor: { rooms: unknown[]; walls: unknown[]; objects: unknown[] };
     selectedEntity: { kind: string; id: string } | null;
+    preferWebGPU?: boolean;
     ghostObjects?: { existing: unknown[]; proposed: unknown[] };
     sunSlot?: ReactNode;
+    alignmentSlot?: ReactNode;
   }) => (
     <div
       data-testid="scene-root-mock"
       data-selected={selectedEntity ? `${selectedEntity.kind}:${selectedEntity.id}` : "none"}
+      data-prefer-webgpu={String(preferWebGPU)}
       data-ghost-existing={ghostObjects?.existing.length ?? 0}
       data-ghost-proposed={ghostObjects?.proposed.length ?? 0}
       data-has-sun={sunSlot ? "true" : "false"}
+      data-has-alignment={alignmentSlot ? "true" : "false"}
     >
       3D:{floor.rooms.length}r/{floor.walls.length}w/{floor.objects.length}o
       {sunSlot}
+      {alignmentSlot}
     </div>
   ),
   SunRig: ({
@@ -48,6 +55,18 @@ vi.mock("../three", () => ({
       data-elevation={elevationDeg !== undefined ? elevationDeg.toFixed(2) : ""}
     />
   ),
+  AlignmentOverlay: ({
+    layer,
+  }: {
+    layer: { id: string; pointCloud?: { pointCount: number } } | null;
+  }) =>
+    layer?.pointCloud ? (
+      <div
+        data-testid="alignment-overlay-mock"
+        data-point-count={layer.pointCloud.pointCount}
+      />
+    ) : null,
+  loadGlbModel: vi.fn(),
 }));
 
 function makeMockApi() {
@@ -570,5 +589,72 @@ describe("WorkspaceShell", () => {
     expect(within(cutListPanel).getByRole("button", { name: "Add Cut Row" })).toBeTruthy();
     expect(within(cutListPanel).queryByTestId("cut-list-error")).toBeNull();
   });
+
+  it("switches to Align tab, loads an ASCII PLY point cloud into AlignmentOverlay, and clears it", async () => {
+    const { api } = makeMockApi();
+    render(<WorkspaceShell apiClient={api} />);
+
+    await screen.findByText("Welcome to HomeTwin");
+    fireEvent.click(screen.getByRole("button", { name: "Create Project" }));
+    await screen.findByRole("complementary", { name: "Scene hierarchy" });
+
+    expect(screen.getByTestId("scene-root-mock").getAttribute("data-has-alignment")).toBe("false");
+
+    fireEvent.click(screen.getByRole("tab", { name: "Align" }));
+    const alignAside = screen.getByRole("complementary", { name: "Alignment manager" });
+    expect(within(alignAside).getByRole("note", { name: "Alignment safety notice" }).textContent).toContain(
+      "Reference alignment only",
+    );
+
+    const plyContent = [
+      "ply",
+      "format ascii 1.0",
+      "element vertex 2",
+      "property float x",
+      "property float y",
+      "property float z",
+      "end_header",
+      "0 0 0",
+      "2 1 3",
+    ].join("\n");
+    const plyFile = new File([plyContent], "scan.ply", { type: "text/plain" });
+    fireEvent.change(within(alignAside).getByLabelText("Point Cloud (.ply / .obj, ASCII)"), {
+      target: { files: [plyFile] },
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId("scene-root-mock").getAttribute("data-has-alignment")).toBe("true");
+    });
+    expect(screen.getByTestId("alignment-overlay-mock").getAttribute("data-point-count")).toBe("2");
+
+    fireEvent.click(within(alignAside).getByRole("button", { name: "Clear Reference" }));
+    expect(screen.getByTestId("scene-root-mock").getAttribute("data-has-alignment")).toBe("false");
+  });
+
+  it("toggles opt-in WebGPU renderer with aria-pressed and shows optional glTF attach note on objects", async () => {
+    const { api } = makeMockApi();
+    render(<WorkspaceShell apiClient={api} />);
+
+    await screen.findByText("Welcome to HomeTwin");
+    fireEvent.click(screen.getByRole("button", { name: "Create Project" }));
+    const hierarchy = await screen.findByRole("complementary", { name: "Scene hierarchy" });
+
+    const webgpuBtn = screen.getByRole("button", { name: "WebGPU" });
+    expect(webgpuBtn.getAttribute("aria-pressed")).toBe("false");
+    expect(webgpuBtn.getAttribute("title")).toBe("Opt-in WebGPU renderer (auto-falls back to WebGL2)");
+    expect(screen.getByTestId("scene-root-mock").getAttribute("data-prefer-webgpu")).toBe("false");
+
+    fireEvent.click(webgpuBtn);
+    expect(webgpuBtn.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByTestId("scene-root-mock").getAttribute("data-prefer-webgpu")).toBe("true");
+
+    fireEvent.click(within(hierarchy).getByRole("button", { name: "Add Object" }));
+    const inspector = screen.getByRole("complementary", { name: "Inspector" });
+    const gltfSection = within(inspector).getByRole("region", { name: "Visual model preview" });
+    expect(within(gltfSection).getByLabelText("Visual Model (.glb/.gltf)")).toBeTruthy();
+    expect(within(gltfSection).getByRole("button", { name: "Clear Model" }).hasAttribute("disabled")).toBe(true);
+    expect(gltfSection.textContent).toContain("Domain dimensions and collision bounds stay authoritative");
+  });
 });
+
 

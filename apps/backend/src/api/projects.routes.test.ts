@@ -1,15 +1,21 @@
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   ProjectExportEnvelopeSchema,
+  type FloorPlanReference,
   type Project,
   type ProjectExportEnvelope,
   type Scenario,
 } from "@hometwin/shared-schemas";
 import { afterEach, describe, expect, it } from "vitest";
-import { initDatabase, ScenarioRepository } from "../infrastructure/db/index.js";
+import {
+  AssetRepository,
+  initDatabase,
+  ProjectRepository,
+  ScenarioRepository,
+} from "../infrastructure/db/index.js";
 import { buildServer } from "../server.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -18,6 +24,23 @@ const SAMPLES_DIR = resolve(__dirname, "../../../../samples");
 function loadSample(fileName: string): ProjectExportEnvelope {
   const raw = readFileSync(join(SAMPLES_DIR, fileName), "utf8");
   return ProjectExportEnvelopeSchema.parse(JSON.parse(raw) as unknown);
+}
+
+function makePngBuffer(width: number, height: number): Buffer {
+  const sig = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  const ihdrLength = Buffer.alloc(4);
+  ihdrLength.writeUInt32BE(13, 0);
+  const ihdrType = Buffer.from("IHDR", "ascii");
+  const ihdrData = Buffer.alloc(13);
+  ihdrData.writeUInt32BE(width, 0);
+  ihdrData.writeUInt32BE(height, 4);
+  ihdrData[8] = 8;
+  ihdrData[9] = 2;
+  const ihdrCrc = Buffer.alloc(4);
+  const iend = Buffer.from([
+    0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
+  ]);
+  return Buffer.concat([sig, ihdrLength, ihdrType, ihdrData, ihdrCrc, iend]);
 }
 
 function stripProjectMeta(project: Project) {
@@ -507,5 +530,75 @@ describe("Project REST API & SQLite persistence", () => {
     expect(badImportRes.json<ErrorResponse>().error.code).toBe(
       "ERR_VALIDATION",
     );
+  });
+
+  it("removes uploaded floor-plan assets from both DB and disk when deleting a project", async () => {
+    const rootDir = mkdtempSync(join(tmpdir(), "hometwin-del-assets-"));
+    tempDirs.push(rootDir);
+    const dbPath = join(rootDir, "hometwin.sqlite");
+    const storageRootDir = join(rootDir, "storage");
+    const conn = initDatabase(dbPath);
+    try {
+      const server = buildServer({ db: conn.db, storageRootDir });
+      servers.push(server);
+
+      const createRes = await server.inject({
+        method: "POST",
+        url: "/api/projects",
+        payload: { name: "Cleanup Home" },
+      });
+      expect(createRes.statusCode).toBe(201);
+      const project = createRes.json<Project>();
+
+      const baseRes = await server.inject({
+        method: "GET",
+        url: `/api/projects/${project.id}/scenarios/${project.baseScenarioId}`,
+      });
+      expect(baseRes.statusCode).toBe(200);
+      const floorId = baseRes.json<Scenario>().snapshot.floors[0]?.id;
+      expect(floorId).toBeTruthy();
+
+      const uploadRes = await server.inject({
+        method: "POST",
+        url: `/api/projects/${project.id}/floor-plans`,
+        payload: {
+          floorId,
+          fileName: "ground.png",
+          mimeType: "image/png",
+          dataBase64: makePngBuffer(640, 480).toString("base64"),
+        },
+      });
+      expect(uploadRes.statusCode).toBe(201);
+      const uploaded = uploadRes.json<FloorPlanReference>();
+      expect(uploaded.storageKey).toBe(
+        `projects/${project.id}/assets/${uploaded.id}.png`,
+      );
+
+      const assetFilePath = join(storageRootDir, uploaded.storageKey);
+      const assetsDir = join(storageRootDir, "projects", project.id, "assets");
+      const projectDir = join(storageRootDir, "projects", project.id);
+      const projectRepo = new ProjectRepository(conn.db);
+      const assetRepo = new AssetRepository(conn.db);
+
+      expect(existsSync(assetFilePath)).toBe(true);
+      expect(await assetRepo.listByProjectId(project.id)).toHaveLength(1);
+
+      const deleteRes = await server.inject({
+        method: "DELETE",
+        url: `/api/projects/${project.id}`,
+      });
+      expect(deleteRes.statusCode).toBe(204);
+
+      expect(await projectRepo.findById(project.id)).toBeNull();
+      expect(await assetRepo.listByProjectId(project.id)).toEqual([]);
+      expect(existsSync(assetFilePath)).toBe(false);
+      expect(existsSync(assetsDir)).toBe(false);
+      expect(existsSync(projectDir)).toBe(false);
+
+      await server.close();
+      servers.pop();
+    } finally {
+      await conn.close();
+    }
   });
 });

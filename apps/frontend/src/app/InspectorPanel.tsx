@@ -22,7 +22,7 @@ import {
   type UnitSystem,
   type Wall,
 } from "@hometwin/shared-schemas";
-import { type FormEvent, useEffect, useId, useState } from "react";
+import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import {
   formatArea,
   formatLength,
@@ -34,12 +34,20 @@ import {
   type SelectedPlanEntity,
 } from "../features/editor-2d/planEditorModel";
 
+export interface AttachedGlbSummary {
+  fileName: string;
+  assetVersion: string;
+}
+
 export interface InspectorPanelProps {
   project: Project;
   scenarioName: string;
   floor: PlanFloorModel;
   unitSystem: UnitSystem;
   selectedEntity: SelectedPlanEntity | null;
+  attachedGlbByObjectId?: Readonly<Record<string, AttachedGlbSummary>>;
+  onAttachGlb?: (objectId: string, file: File) => Promise<void>;
+  onClearGlb?: (objectId: string) => void;
   onUpdateProject: (patch: Partial<Pick<Project, "name" | "displayUnitSystem" | "northAngleDegrees">>) => void;
   onUpdateFloorCeiling: (ceilingHeightMeters: number) => void;
   onUpdateWall: (wall: Wall) => void;
@@ -460,6 +468,9 @@ function ObjectInspector({
   obj,
   unitSystem,
   readOnly = false,
+  attachedGlb,
+  onAttachGlb,
+  onClearGlb,
   onUpdateObject,
   onDeleteObject,
   onUpdateProvenance,
@@ -467,6 +478,9 @@ function ObjectInspector({
   obj: SceneObject;
   unitSystem: UnitSystem;
   readOnly?: boolean;
+  attachedGlb?: AttachedGlbSummary;
+  onAttachGlb?: (objectId: string, file: File) => Promise<void>;
+  onClearGlb?: (objectId: string) => void;
   onUpdateObject: (obj: SceneObject) => void;
   onDeleteObject: (objectId: string) => void;
   onUpdateProvenance: (sourceType: MeasurementSourceType, verifiedByUser: boolean) => void;
@@ -479,8 +493,19 @@ function ObjectInspector({
   const [rot, setRot] = useState("");
   const [colorDraft, setColorDraft] = useState(obj.colorHex ?? "#94a3b8");
   const [geoError, setGeoError] = useState<string | null>(null);
+  const [glbBusyObjectId, setGlbBusyObjectId] = useState<string | null>(null);
+  const [glbError, setGlbError] = useState<string | null>(null);
+  const activeObjectIdRef = useRef(obj.id);
+  const isGlbBusy = glbBusyObjectId === obj.id;
 
-  useEffect(() => { setNameDraft(obj.name); }, [obj.id, obj.name]);
+  useEffect(() => {
+    activeObjectIdRef.current = obj.id;
+    setNameDraft(obj.name);
+  }, [obj.id, obj.name]);
+
+  useEffect(() => {
+    setGlbError(null);
+  }, [obj.id]);
 
   useEffect(() => {
     setPos({
@@ -523,6 +548,22 @@ function ObjectInspector({
     }
     setGeoError(null);
     onUpdateObject(candidate.data);
+  };
+
+  const handleGlbFileChange = async (file: File) => {
+    if (!onAttachGlb) return;
+    const targetId = obj.id;
+    setGlbBusyObjectId(targetId);
+    setGlbError(null);
+    try {
+      await onAttachGlb(targetId, file);
+    } catch (error) {
+      if (activeObjectIdRef.current === targetId) {
+        setGlbError(getErrorMessage(error));
+      }
+    } finally {
+      setGlbBusyObjectId((prev) => (prev === targetId ? null : prev));
+    }
   };
 
   return (
@@ -682,6 +723,54 @@ function ObjectInspector({
           {geoError && <p className="ht-insp-error" role="alert">{geoError}</p>}
           <button type="submit" className="ht-ws-btn ht-ws-btn-primary ht-ws-btn-sm">Apply Object Geometry</button>
         </form>
+
+        {(onAttachGlb || onClearGlb) && (
+          <section className="ht-insp-section" aria-label="Visual model preview">
+            <h3>Visual Model</h3>
+            <div className="ht-field">
+              <label htmlFor={`${idPrefix}-glb`}>Visual Model (.glb/.gltf)</label>
+              {onAttachGlb && (
+                <input
+                  id={`${idPrefix}-glb`}
+                  className="ht-ws-input"
+                  style={{ height: "auto", padding: "4px 6px", fontSize: "11px" }}
+                  type="file"
+                  accept=".glb,.gltf"
+                  disabled={isGlbBusy}
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = "";
+                    if (!file) return;
+                    void handleGlbFileChange(file);
+                  }}
+                />
+              )}
+            </div>
+            {attachedGlb && (
+              <p className="ht-panel-meta" data-testid="attached-glb-summary">
+                Attached: {attachedGlb.fileName} (glTF {attachedGlb.assetVersion})
+              </p>
+            )}
+            <p className="ht-panel-meta">
+              Preview only — scaled to fit. Domain dimensions and collision bounds stay authoritative.
+            </p>
+            {isGlbBusy && <p className="ht-panel-meta">Loading model locally...</p>}
+            {glbError && <p className="ht-insp-error" role="alert">{glbError}</p>}
+            {onClearGlb && (
+              <button
+                type="button"
+                className="ht-ws-btn ht-ws-btn-sm"
+                disabled={!attachedGlb || isGlbBusy}
+                onClick={() => {
+                  setGlbError(null);
+                  onClearGlb(obj.id);
+                }}
+              >
+                Clear Model
+              </button>
+            )}
+          </section>
+        )}
 
         <ProvenanceFields
           sourceType={obj.measurement.sourceType}
@@ -877,6 +966,9 @@ export function InspectorPanel(props: InspectorPanelProps) {
           obj={selectedObject}
           unitSystem={unitSystem}
           readOnly={props.readOnly}
+          attachedGlb={props.attachedGlbByObjectId?.[selectedObject.id]}
+          onAttachGlb={props.onAttachGlb}
+          onClearGlb={props.onClearGlb}
           onUpdateObject={props.onUpdateObject}
           onDeleteObject={props.onDeleteObject}
           onUpdateProvenance={(src, ver) => props.onUpdateProvenance({ kind: "object", id: selectedObject.id }, src, ver)}

@@ -13,6 +13,7 @@ import {
 } from "react";
 import { DoubleSide, Shape, ShapeGeometry } from "three";
 import { createR3FRenderer } from "./createRenderer";
+import type { LoadedGlbModel } from "./gltfAssetSupport";
 import { ObjectMesh } from "./ObjectMesh";
 import {
   type CameraPreset,
@@ -38,6 +39,8 @@ export interface SceneRootProps {
     proposed: SceneObject[];
   };
   sunSlot?: ReactNode;
+  alignmentSlot?: ReactNode;
+  customGltfModels?: Readonly<Record<string, LoadedGlbModel>>;
   disableShadows?: boolean;
   showProvenanceTint?: boolean;
   className?: string;
@@ -160,6 +163,8 @@ function SceneContents({
   onSelectEntity,
   ghostObjects,
   sunSlot,
+  alignmentSlot,
+  customGltfModels,
   disableShadows,
   showProvenanceTint,
 }: Omit<SceneRootProps, "preferWebGPU" | "className"> & {
@@ -247,6 +252,7 @@ function SceneContents({
           object={object}
           isSelected={selectedEntity?.kind === "object" && selectedEntity.id === object.id}
           ghostMode="normal"
+          customGltfGroup={customGltfModels?.[object.id]?.group ?? null}
           onSelect={onSelectEntity}
         />
       ))}
@@ -267,6 +273,7 @@ function SceneContents({
           onSelect={onSelectEntity}
         />
       ))}
+      {alignmentSlot}
     </>
   );
 }
@@ -295,6 +302,8 @@ export function SceneRoot({
   preferWebGPU = false,
   ghostObjects,
   sunSlot,
+  alignmentSlot,
+  customGltfModels,
   disableShadows = false,
   showProvenanceTint = true,
   className,
@@ -311,6 +320,10 @@ export function SceneRoot({
   const [contextLost, setContextLost] = useState(false);
   const dragRef = useRef<{ x: number; y: number } | null>(null);
   const rendererFactory = useMemo(() => createR3FRenderer(preferWebGPU), [preferWebGPU]);
+
+  useEffect(() => {
+    setContextLost(false);
+  }, [preferWebGPU]);
 
   const handlePresetClick = (nextPreset: CameraPreset) => {
     setPreset(nextPreset);
@@ -398,6 +411,8 @@ export function SceneRoot({
                 onSelectEntity={onSelectEntity}
                 ghostObjects={ghostObjects}
                 sunSlot={sunSlot}
+                alignmentSlot={alignmentSlot}
+                customGltfModels={customGltfModels}
                 disableShadows={disableShadows}
                 showProvenanceTint={showProvenanceTint}
               />
