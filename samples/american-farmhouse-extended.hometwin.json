@@ -1,0 +1,2708 @@
+{
+  "schemaVersion": "1.0.0",
+  "exportedAt": "2026-12-30T00:00:00.000Z",
+  "project": {
+    "id": "proj-farmhouse-extended-01",
+    "name": "American Farmhouse Extended (FreeFarmhouse)",
+    "displayUnitSystem": "imperial",
+    "northAngleDegrees": 0,
+    "location": {
+      "latitude": 38.0293,
+      "longitude": -78.4767,
+      "ianaTimezone": "America/New_York"
+    },
+    "activeScenarioId": "scen-farmhouse-base-01",
+    "baseScenarioId": "scen-farmhouse-base-01",
+    "createdAt": "2026-12-30T00:00:00.000Z",
+    "updatedAt": "2026-12-30T00:00:00.000Z"
+  },
+  "scenarios": [
+    {
+      "id": "scen-farmhouse-base-01",
+      "projectId": "proj-farmhouse-extended-01",
+      "name": "Base \u2014 Sheet A1.0 Extended Plans",
+      "description": "Simplified two-story architectural model adapted from Jay Osborne's open-source American Farmhouse Extended plans (2021-12-25, CC BY-SA 4.0, freefarmhouse.com). Converted from feet/inches to internal meters.",
+      "status": "base",
+      "baseScenarioId": null,
+      "snapshot": {
+        "floors": [
+          {
+            "id": "floor-1",
+            "name": "1st Floor",
+            "levelIndex": 0,
+            "elevation": 0.0,
+            "ceilingHeight": 2.7432
+          },
+          {
+            "id": "floor-2",
+            "name": "2nd Floor",
+            "levelIndex": 1,
+            "elevation": 3.048,
+            "ceilingHeight": 2.7432
+          }
+        ],
+        "rooms": [
+          {
+            "id": "room-living",
+            "floorId": "floor-1",
+            "name": "Living Room",
+            "category": "living_room",
+            "boundary": [
+              {
+                "x": 0.0,
+                "z": 14.6304
+              },
+              {
+                "x": 3.6576,
+                "z": 14.6304
+              },
+              {
+                "x": 3.6576,
+                "z": 19.5072
+              },
+              {
+                "x": 0.0,
+                "z": 19.5072
+              }
+            ],
+            "isOutdoor": false,
+            "measurement": {
+              "sourceType": "documented",
+              "confidence": 0.85,
+              "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+              "verifiedByUser": false,
+              "updatedAt": "2026-12-30T00:00:00.000Z"
+            }
+          },
+          {
+            "id": "room-entry",
+            "floorId": "floor-1",
+            "name": "Entry & Stair Hall",
+            "category": "hallway",
+            "boundary": [
+              {
+                "x": 3.6576,
+                "z": 14.6304
+              },
+              {
+                "x": 6.096,
+                "z": 14.6304
+              },
+              {
+                "x": 6.096,
+                "z": 19.5072
+              },
+              {
+                "x": 3.6576,
+                "z": 19.5072
+              }
+            ],
+            "isOutdoor": false,
+            "measurement": {
+              "sourceType": "documented",
+              "confidence": 0.85,
+              "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+              "verifiedByUser": false,
+              "updatedAt": "2026-12-30T00:00:00.000Z"
+            }
+          },
+          {
+            "id": "room-kitchen-dining",
+            "floorId": "floor-1",
+            "name": "Kitchen & Dining",
+            "category": "kitchen",
+            "boundary": [
+              {
+                "x": 6.096,
+                "z": 14.6304
+              },
+              {
+                "x": 9.7536,
+                "z": 14.6304
+              },
+              {
+                "x": 9.7536,
+                "z": 19.5072
+              },
+              {
+                "x": 6.096,
+                "z": 19.5072
+              }
+            ],
+            "isOutdoor": false,
+            "measurement": {
+              "sourceType": "documented",
+              "confidence": 0.85,
+              "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+              "verifiedByUser": false,
+              "updatedAt": "2026-12-30T00:00:00.000Z"
+            }
+          },
+          {
+            "id": "room-family",
+            "floorId": "floor-1",
+            "name": "Family Room",
+            "category": "living_room",
+            "boundary": [
+              {
+                "x": 0.0,
+                "z": 10.9728
+              },
+              {
+                "x": 7.3152,
+                "z": 10.9728
+              },
+              {
+                "x": 7.3152,
+                "z": 14.6304
+              },
+              {
+                "x": 0.0,
+                "z": 14.6304
+              }
+            ],
+            "isOutdoor": false,
+            "measurement": {
+              "sourceType": "documented",
+              "confidence": 0.85,
+              "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+              "verifiedByUser": false,
+              "updatedAt": "2026-12-30T00:00:00.000Z"
+            }
+          },
+          {
+            "id": "room-office",
+            "floorId": "floor-1",
+            "name": "Office / Guest Bedroom",
+            "category": "bedroom",
+            "boundary": [
+              {
+                "x": 0.0,
+                "z": 7.3152
+              },
+              {
+                "x": 4.7244,
+                "z": 7.3152
+              },
+              {
+                "x": 4.7244,
+                "z": 10.9728
+              },
+              {
+                "x": 0.0,
+                "z": 10.9728
+              }
+            ],
+            "isOutdoor": false,
+            "measurement": {
+              "sourceType": "documented",
+              "confidence": 0.85,
+              "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+              "verifiedByUser": false,
+              "updatedAt": "2026-12-30T00:00:00.000Z"
+            }
+          },
+          {
+            "id": "room-bath-1",
+            "floorId": "floor-1",
+            "name": "1st Floor Bath",
+            "category": "bathroom",
+            "boundary": [
+              {
+                "x": 4.7244,
+                "z": 7.3152
+              },
+              {
+                "x": 7.3152,
+                "z": 7.3152
+              },
+              {
+                "x": 7.3152,
+                "z": 10.9728
+              },
+              {
+                "x": 4.7244,
+                "z": 10.9728
+              }
+            ],
+            "isOutdoor": false,
+            "measurement": {
+              "sourceType": "documented",
+              "confidence": 0.85,
+              "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+              "verifiedByUser": false,
+              "updatedAt": "2026-12-30T00:00:00.000Z"
+            }
+          },
+          {
+            "id": "room-front-porch",
+            "floorId": "floor-1",
+            "name": "Front Porch",
+            "category": "patio",
+            "boundary": [
+              {
+                "x": 0.0,
+                "z": 19.5072
+              },
+              {
+                "x": 9.7536,
+                "z": 19.5072
+              },
+              {
+                "x": 9.7536,
+                "z": 21.5128
+              },
+              {
+                "x": 0.0,
+                "z": 21.5128
+              }
+            ],
+            "isOutdoor": true,
+            "measurement": {
+              "sourceType": "documented",
+              "confidence": 0.85,
+              "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+              "verifiedByUser": false,
+              "updatedAt": "2026-12-30T00:00:00.000Z"
+            }
+          },
+          {
+            "id": "room-wrap-porch",
+            "floorId": "floor-1",
+            "name": "Wrap-Around Porch",
+            "category": "patio",
+            "boundary": [
+              {
+                "x": 7.3152,
+                "z": 7.3152
+              },
+              {
+                "x": 9.6012,
+                "z": 7.3152
+              },
+              {
+                "x": 9.6012,
+                "z": 10.9728
+              },
+              {
+                "x": 11.7592,
+                "z": 10.9728
+              },
+              {
+                "x": 11.7592,
+                "z": 21.5128
+              },
+              {
+                "x": 9.7536,
+                "z": 21.5128
+              },
+              {
+                "x": 9.7536,
+                "z": 14.6304
+              },
+              {
+                "x": 7.3152,
+                "z": 14.6304
+              }
+            ],
+            "isOutdoor": true,
+            "measurement": {
+              "sourceType": "documented",
+              "confidence": 0.85,
+              "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+              "verifiedByUser": false,
+              "updatedAt": "2026-12-30T00:00:00.000Z"
+            }
+          },
+          {
+            "id": "room-garage",
+            "floorId": "floor-1",
+            "name": "Two-Car Garage",
+            "category": "garage",
+            "boundary": [
+              {
+                "x": 1.2436,
+                "z": 0.0
+              },
+              {
+                "x": 8.5588,
+                "z": 0.0
+              },
+              {
+                "x": 8.5588,
+                "z": 7.3152
+              },
+              {
+                "x": 1.2436,
+                "z": 7.3152
+              }
+            ],
+            "isOutdoor": false,
+            "measurement": {
+              "sourceType": "documented",
+              "confidence": 0.85,
+              "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+              "verifiedByUser": false,
+              "updatedAt": "2026-12-30T00:00:00.000Z"
+            }
+          },
+          {
+            "id": "room-bed-2",
+            "floorId": "floor-2",
+            "name": "Bedroom 2",
+            "category": "bedroom",
+            "boundary": [
+              {
+                "x": 0.0,
+                "z": 14.6304
+              },
+              {
+                "x": 3.6576,
+                "z": 14.6304
+              },
+              {
+                "x": 3.6576,
+                "z": 19.5072
+              },
+              {
+                "x": 0.0,
+                "z": 19.5072
+              }
+            ],
+            "isOutdoor": false,
+            "measurement": {
+              "sourceType": "documented",
+              "confidence": 0.85,
+              "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+              "verifiedByUser": false,
+              "updatedAt": "2026-12-30T00:00:00.000Z"
+            }
+          },
+          {
+            "id": "room-stair-hall-2",
+            "floorId": "floor-2",
+            "name": "Stair Hall",
+            "category": "hallway",
+            "boundary": [
+              {
+                "x": 3.6576,
+                "z": 14.6304
+              },
+              {
+                "x": 6.096,
+                "z": 14.6304
+              },
+              {
+                "x": 6.096,
+                "z": 19.5072
+              },
+              {
+                "x": 3.6576,
+                "z": 19.5072
+              }
+            ],
+            "isOutdoor": false,
+            "measurement": {
+              "sourceType": "documented",
+              "confidence": 0.85,
+              "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+              "verifiedByUser": false,
+              "updatedAt": "2026-12-30T00:00:00.000Z"
+            }
+          },
+          {
+            "id": "room-bed-3",
+            "floorId": "floor-2",
+            "name": "Bedroom 3",
+            "category": "bedroom",
+            "boundary": [
+              {
+                "x": 6.096,
+                "z": 16.4592
+              },
+              {
+                "x": 9.7536,
+                "z": 16.4592
+              },
+              {
+                "x": 9.7536,
+                "z": 19.5072
+              },
+              {
+                "x": 6.096,
+                "z": 19.5072
+              }
+            ],
+            "isOutdoor": false,
+            "measurement": {
+              "sourceType": "documented",
+              "confidence": 0.85,
+              "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+              "verifiedByUser": false,
+              "updatedAt": "2026-12-30T00:00:00.000Z"
+            }
+          },
+          {
+            "id": "room-bath-3",
+            "floorId": "floor-2",
+            "name": "Bathroom 2",
+            "category": "bathroom",
+            "boundary": [
+              {
+                "x": 6.096,
+                "z": 14.6304
+              },
+              {
+                "x": 9.7536,
+                "z": 14.6304
+              },
+              {
+                "x": 9.7536,
+                "z": 16.4592
+              },
+              {
+                "x": 6.096,
+                "z": 16.4592
+              }
+            ],
+            "isOutdoor": false,
+            "measurement": {
+              "sourceType": "documented",
+              "confidence": 0.85,
+              "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+              "verifiedByUser": false,
+              "updatedAt": "2026-12-30T00:00:00.000Z"
+            }
+          },
+          {
+            "id": "room-main-bed",
+            "floorId": "floor-2",
+            "name": "Main Bedroom",
+            "category": "bedroom",
+            "boundary": [
+              {
+                "x": 2.347,
+                "z": 7.3152
+              },
+              {
+                "x": 7.2238,
+                "z": 7.3152
+              },
+              {
+                "x": 7.2238,
+                "z": 11.5824
+              },
+              {
+                "x": 2.347,
+                "z": 11.5824
+              }
+            ],
+            "isOutdoor": false,
+            "measurement": {
+              "sourceType": "documented",
+              "confidence": 0.85,
+              "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+              "verifiedByUser": false,
+              "updatedAt": "2026-12-30T00:00:00.000Z"
+            }
+          },
+          {
+            "id": "room-dressing",
+            "floorId": "floor-2",
+            "name": "Dressing Room",
+            "category": "other",
+            "boundary": [
+              {
+                "x": 2.347,
+                "z": 11.5824
+              },
+              {
+                "x": 4.2672,
+                "z": 11.5824
+              },
+              {
+                "x": 4.2672,
+                "z": 14.6304
+              },
+              {
+                "x": 2.347,
+                "z": 14.6304
+              }
+            ],
+            "isOutdoor": false,
+            "measurement": {
+              "sourceType": "documented",
+              "confidence": 0.85,
+              "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+              "verifiedByUser": false,
+              "updatedAt": "2026-12-30T00:00:00.000Z"
+            }
+          },
+          {
+            "id": "room-main-bath",
+            "floorId": "floor-2",
+            "name": "Main Bath",
+            "category": "bathroom",
+            "boundary": [
+              {
+                "x": 5.1816,
+                "z": 11.5824
+              },
+              {
+                "x": 7.2238,
+                "z": 11.5824
+              },
+              {
+                "x": 7.2238,
+                "z": 14.6304
+              },
+              {
+                "x": 5.1816,
+                "z": 14.6304
+              }
+            ],
+            "isOutdoor": false,
+            "measurement": {
+              "sourceType": "documented",
+              "confidence": 0.85,
+              "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+              "verifiedByUser": false,
+              "updatedAt": "2026-12-30T00:00:00.000Z"
+            }
+          },
+          {
+            "id": "room-upper-porch",
+            "floorId": "floor-2",
+            "name": "Upper Porch",
+            "category": "patio",
+            "boundary": [
+              {
+                "x": 7.2238,
+                "z": 7.3152
+              },
+              {
+                "x": 9.2354,
+                "z": 7.3152
+              },
+              {
+                "x": 9.2354,
+                "z": 14.6304
+              },
+              {
+                "x": 7.2238,
+                "z": 14.6304
+              }
+            ],
+            "isOutdoor": true,
+            "measurement": {
+              "sourceType": "documented",
+              "confidence": 0.85,
+              "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+              "verifiedByUser": false,
+              "updatedAt": "2026-12-30T00:00:00.000Z"
+            }
+          }
+        ],
+        "walls": [
+          {
+            "id": "w1-south",
+            "floorId": "floor-1",
+            "startPoint": {
+              "x": 0.0,
+              "z": 19.5072
+            },
+            "endPoint": {
+              "x": 9.7536,
+              "z": 19.5072
+            },
+            "height": 2.7432,
+            "thickness": 0.1676,
+            "isExterior": true,
+            "openings": [
+              {
+                "id": "op1-win-liv-s",
+                "wallId": "w1-south",
+                "type": "window",
+                "offsetAlongWall": 1.0668,
+                "width": 1.2192,
+                "sillHeight": 0.6096,
+                "height": 1.6764,
+                "swingDirection": "none",
+                "measurement": {
+                  "sourceType": "documented",
+                  "confidence": 0.8,
+                  "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+                  "verifiedByUser": false,
+                  "updatedAt": "2026-12-30T00:00:00.000Z"
+                }
+              },
+              {
+                "id": "op1-door-front",
+                "wallId": "w1-south",
+                "type": "door",
+                "offsetAlongWall": 4.4196,
+                "width": 0.9144,
+                "sillHeight": 0.0,
+                "height": 2.1336,
+                "swingDirection": "inward_left",
+                "measurement": {
+                  "sourceType": "documented",
+                  "confidence": 0.8,
+                  "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+                  "verifiedByUser": false,
+                  "updatedAt": "2026-12-30T00:00:00.000Z"
+                }
+              },
+              {
+                "id": "op1-win-din-s",
+                "wallId": "w1-south",
+                "type": "window",
+                "offsetAlongWall": 7.1628,
+                "width": 1.2192,
+                "sillHeight": 0.6096,
+                "height": 1.6764,
+                "swingDirection": "none",
+                "measurement": {
+                  "sourceType": "documented",
+                  "confidence": 0.8,
+                  "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+                  "verifiedByUser": false,
+                  "updatedAt": "2026-12-30T00:00:00.000Z"
+                }
+              }
+            ],
+            "measurement": {
+              "sourceType": "documented",
+              "confidence": 0.85,
+              "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+              "verifiedByUser": false,
+              "updatedAt": "2026-12-30T00:00:00.000Z"
+            }
+          },
+          {
+            "id": "w1-west",
+            "floorId": "floor-1",
+            "startPoint": {
+              "x": 0.0,
+              "z": 7.3152
+            },
+            "endPoint": {
+              "x": 0.0,
+              "z": 19.5072
+            },
+            "height": 2.7432,
+            "thickness": 0.1676,
+            "isExterior": true,
+            "openings": [
+              {
+                "id": "op1-win-off-w1",
+                "wallId": "w1-west",
+                "type": "window",
+                "offsetAlongWall": 0.9144,
+                "width": 0.8534,
+                "sillHeight": 0.762,
+                "height": 1.463,
+                "swingDirection": "none",
+                "measurement": {
+                  "sourceType": "documented",
+                  "confidence": 0.8,
+                  "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+                  "verifiedByUser": false,
+                  "updatedAt": "2026-12-30T00:00:00.000Z"
+                }
+              },
+              {
+                "id": "op1-win-off-w2",
+                "wallId": "w1-west",
+                "type": "window",
+                "offsetAlongWall": 2.5908,
+                "width": 0.8534,
+                "sillHeight": 0.762,
+                "height": 1.463,
+                "swingDirection": "none",
+                "measurement": {
+                  "sourceType": "documented",
+                  "confidence": 0.8,
+                  "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+                  "verifiedByUser": false,
+                  "updatedAt": "2026-12-30T00:00:00.000Z"
+                }
+              },
+              {
+                "id": "op1-win-fam-w1",
+                "wallId": "w1-west",
+                "type": "window",
+                "offsetAlongWall": 4.2672,
+                "width": 0.8534,
+                "sillHeight": 0.762,
+                "height": 1.463,
+                "swingDirection": "none",
+                "measurement": {
+                  "sourceType": "documented",
+                  "confidence": 0.8,
+                  "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+                  "verifiedByUser": false,
+                  "updatedAt": "2026-12-30T00:00:00.000Z"
+                }
+              },
+              {
+                "id": "op1-win-fam-w2",
+                "wallId": "w1-west",
+                "type": "window",
+                "offsetAlongWall": 5.9436,
+                "width": 0.8534,
+                "sillHeight": 0.762,
+                "height": 1.463,
+                "swingDirection": "none",
+                "measurement": {
+                  "sourceType": "documented",
+                  "confidence": 0.8,
+                  "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+                  "verifiedByUser": false,
+                  "updatedAt": "2026-12-30T00:00:00.000Z"
+                }
+              },
+              {
+                "id": "op1-win-liv-w1",
+                "wallId": "w1-west",
+                "type": "window",
+                "offsetAlongWall": 8.2296,
+                "width": 0.762,
+                "sillHeight": 0.762,
+                "height": 1.463,
+                "swingDirection": "none",
+                "measurement": {
+                  "sourceType": "documented",
+                  "confidence": 0.8,
+                  "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+                  "verifiedByUser": false,
+                  "updatedAt": "2026-12-30T00:00:00.000Z"
+                }
+              },
+              {
+                "id": "op1-win-liv-w2",
+                "wallId": "w1-west",
+                "type": "window",
+                "offsetAlongWall": 10.668,
+                "width": 0.762,
+                "sillHeight": 0.762,
+                "height": 1.463,
+                "swingDirection": "none",
+                "measurement": {
+                  "sourceType": "documented",
+                  "confidence": 0.8,
+                  "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+                  "verifiedByUser": false,
+                  "updatedAt": "2026-12-30T00:00:00.000Z"
+                }
+              }
+            ],
+            "measurement": {
+              "sourceType": "documented",
+              "confidence": 0.85,
+              "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+              "verifiedByUser": false,
+              "updatedAt": "2026-12-30T00:00:00.000Z"
+            }
+          },
+          {
+            "id": "w1-east-main",
+            "floorId": "floor-1",
+            "startPoint": {
+              "x": 9.7536,
+              "z": 14.6304
+            },
+            "endPoint": {
+              "x": 9.7536,
+              "z": 19.5072
+            },
+            "height": 2.7432,
+            "thickness": 0.1676,
+            "isExterior": true,
+            "openings": [
+              {
+                "id": "op1-win-kit-e",
+                "wallId": "w1-east-main",
+                "type": "window",
+                "offsetAlongWall": 0.6096,
+                "width": 0.9144,
+                "sillHeight": 0.9144,
+                "height": 1.2802,
+                "swingDirection": "none",
+                "measurement": {
+                  "sourceType": "documented",
+                  "confidence": 0.8,
+                  "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+                  "verifiedByUser": false,
+                  "updatedAt": "2026-12-30T00:00:00.000Z"
+                }
+              },
+              {
+                "id": "op1-win-din-e",
+                "wallId": "w1-east-main",
+                "type": "window",
+                "offsetAlongWall": 2.4384,
+                "width": 1.524,
+                "sillHeight": 0.6096,
+                "height": 1.6764,
+                "swingDirection": "none",
+                "measurement": {
+                  "sourceType": "documented",
+                  "confidence": 0.8,
+                  "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+                  "verifiedByUser": false,
+                  "updatedAt": "2026-12-30T00:00:00.000Z"
+                }
+              }
+            ],
+            "measurement": {
+              "sourceType": "documented",
+              "confidence": 0.85,
+              "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+              "verifiedByUser": false,
+              "updatedAt": "2026-12-30T00:00:00.000Z"
+            }
+          },
+          {
+            "id": "w1-north-kit",
+            "floorId": "floor-1",
+            "startPoint": {
+              "x": 7.3152,
+              "z": 14.6304
+            },
+            "endPoint": {
+              "x": 9.7536,
+              "z": 14.6304
+            },
+            "height": 2.7432,
+            "thickness": 0.1676,
+            "isExterior": true,
+            "openings": [
+              {
+                "id": "op1-door-porch-k",
+                "wallId": "w1-north-kit",
+                "type": "door",
+                "offsetAlongWall": 0.762,
+                "width": 0.9144,
+                "sillHeight": 0.0,
+                "height": 2.0726,
+                "swingDirection": "outward_right",
+                "measurement": {
+                  "sourceType": "documented",
+                  "confidence": 0.8,
+                  "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+                  "verifiedByUser": false,
+                  "updatedAt": "2026-12-30T00:00:00.000Z"
+                }
+              }
+            ],
+            "measurement": {
+              "sourceType": "documented",
+              "confidence": 0.85,
+              "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+              "verifiedByUser": false,
+              "updatedAt": "2026-12-30T00:00:00.000Z"
+            }
+          },
+          {
+            "id": "w1-east-rear",
+            "floorId": "floor-1",
+            "startPoint": {
+              "x": 7.3152,
+              "z": 7.3152
+            },
+            "endPoint": {
+              "x": 7.3152,
+              "z": 14.6304
+            },
+            "height": 2.7432,
+            "thickness": 0.1676,
+            "isExterior": true,
+            "openings": [
+              {
+                "id": "op1-win-bath-e",
+                "wallId": "w1-east-rear",
+                "type": "window",
+                "offsetAlongWall": 1.0668,
+                "width": 0.8534,
+                "sillHeight": 1.0668,
+                "height": 1.1582,
+                "swingDirection": "none",
+                "measurement": {
+                  "sourceType": "documented",
+                  "confidence": 0.8,
+                  "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+                  "verifiedByUser": false,
+                  "updatedAt": "2026-12-30T00:00:00.000Z"
+                }
+              },
+              {
+                "id": "op1-door-side-a",
+                "wallId": "w1-east-rear",
+                "type": "door",
+                "offsetAlongWall": 4.1148,
+                "width": 0.9144,
+                "sillHeight": 0.0,
+                "height": 2.0726,
+                "swingDirection": "inward_left",
+                "measurement": {
+                  "sourceType": "documented",
+                  "confidence": 0.8,
+                  "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+                  "verifiedByUser": false,
+                  "updatedAt": "2026-12-30T00:00:00.000Z"
+                }
+              }
+            ],
+            "measurement": {
+              "sourceType": "documented",
+              "confidence": 0.85,
+              "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+              "verifiedByUser": false,
+              "updatedAt": "2026-12-30T00:00:00.000Z"
+            }
+          },
+          {
+            "id": "w1-north-rear",
+            "floorId": "floor-1",
+            "startPoint": {
+              "x": 0.0,
+              "z": 7.3152
+            },
+            "endPoint": {
+              "x": 7.3152,
+              "z": 7.3152
+            },
+            "height": 2.7432,
+            "thickness": 0.1676,
+            "isExterior": true,
+            "openings": [
+              {
+                "id": "op1-win-off-n",
+                "wallId": "w1-north-rear",
+                "type": "window",
+                "offsetAlongWall": 0.4572,
+                "width": 0.762,
+                "sillHeight": 0.762,
+                "height": 1.463,
+                "swingDirection": "none",
+                "measurement": {
+                  "sourceType": "documented",
+                  "confidence": 0.8,
+                  "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+                  "verifiedByUser": false,
+                  "updatedAt": "2026-12-30T00:00:00.000Z"
+                }
+              },
+              {
+                "id": "op1-door-back-b",
+                "wallId": "w1-north-rear",
+                "type": "door",
+                "offsetAlongWall": 5.4864,
+                "width": 0.9144,
+                "sillHeight": 0.0,
+                "height": 2.0726,
+                "swingDirection": "outward_right",
+                "measurement": {
+                  "sourceType": "documented",
+                  "confidence": 0.8,
+                  "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+                  "verifiedByUser": false,
+                  "updatedAt": "2026-12-30T00:00:00.000Z"
+                }
+              }
+            ],
+            "measurement": {
+              "sourceType": "documented",
+              "confidence": 0.85,
+              "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+              "verifiedByUser": false,
+              "updatedAt": "2026-12-30T00:00:00.000Z"
+            }
+          },
+          {
+            "id": "w1-int-liv-ent",
+            "floorId": "floor-1",
+            "startPoint": {
+              "x": 3.6576,
+              "z": 14.6304
+            },
+            "endPoint": {
+              "x": 3.6576,
+              "z": 19.5072
+            },
+            "height": 2.7432,
+            "thickness": 0.1158,
+            "isExterior": false,
+            "openings": [
+              {
+                "id": "op1-arch-liv",
+                "wallId": "w1-int-liv-ent",
+                "type": "archway",
+                "offsetAlongWall": 1.524,
+                "width": 1.8288,
+                "sillHeight": 0.0,
+                "height": 2.286,
+                "swingDirection": "none",
+                "measurement": {
+                  "sourceType": "documented",
+                  "confidence": 0.8,
+                  "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+                  "verifiedByUser": false,
+                  "updatedAt": "2026-12-30T00:00:00.000Z"
+                }
+              }
+            ],
+            "measurement": {
+              "sourceType": "documented",
+              "confidence": 0.85,
+              "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+              "verifiedByUser": false,
+              "updatedAt": "2026-12-30T00:00:00.000Z"
+            }
+          },
+          {
+            "id": "w1-int-ent-kit",
+            "floorId": "floor-1",
+            "startPoint": {
+              "x": 6.096,
+              "z": 14.6304
+            },
+            "endPoint": {
+              "x": 6.096,
+              "z": 19.5072
+            },
+            "height": 2.7432,
+            "thickness": 0.1158,
+            "isExterior": false,
+            "openings": [
+              {
+                "id": "op1-arch-kit",
+                "wallId": "w1-int-ent-kit",
+                "type": "archway",
+                "offsetAlongWall": 1.524,
+                "width": 1.8288,
+                "sillHeight": 0.0,
+                "height": 2.286,
+                "swingDirection": "none",
+                "measurement": {
+                  "sourceType": "documented",
+                  "confidence": 0.8,
+                  "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+                  "verifiedByUser": false,
+                  "updatedAt": "2026-12-30T00:00:00.000Z"
+                }
+              }
+            ],
+            "measurement": {
+              "sourceType": "documented",
+              "confidence": 0.85,
+              "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+              "verifiedByUser": false,
+              "updatedAt": "2026-12-30T00:00:00.000Z"
+            }
+          },
+          {
+            "id": "w1-int-fam-main",
+            "floorId": "floor-1",
+            "startPoint": {
+              "x": 0.0,
+              "z": 14.6304
+            },
+            "endPoint": {
+              "x": 7.3152,
+              "z": 14.6304
+            },
+            "height": 2.7432,
+            "thickness": 0.1158,
+            "isExterior": false,
+            "openings": [
+              {
+                "id": "op1-arch-fam-liv",
+                "wallId": "w1-int-fam-main",
+                "type": "archway",
+                "offsetAlongWall": 1.0668,
+                "width": 1.524,
+                "sillHeight": 0.0,
+                "height": 2.286,
+                "swingDirection": "none",
+                "measurement": {
+                  "sourceType": "documented",
+                  "confidence": 0.8,
+                  "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+                  "verifiedByUser": false,
+                  "updatedAt": "2026-12-30T00:00:00.000Z"
+                }
+              },
+              {
+                "id": "op1-arch-fam-ent",
+                "wallId": "w1-int-fam-main",
+                "type": "archway",
+                "offsetAlongWall": 4.1148,
+                "width": 1.2192,
+                "sillHeight": 0.0,
+                "height": 2.286,
+                "swingDirection": "none",
+                "measurement": {
+                  "sourceType": "documented",
+                  "confidence": 0.8,
+                  "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+                  "verifiedByUser": false,
+                  "updatedAt": "2026-12-30T00:00:00.000Z"
+                }
+              }
+            ],
+            "measurement": {
+              "sourceType": "documented",
+              "confidence": 0.85,
+              "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+              "verifiedByUser": false,
+              "updatedAt": "2026-12-30T00:00:00.000Z"
+            }
+          },
+          {
+            "id": "w1-int-off-fam",
+            "floorId": "floor-1",
+            "startPoint": {
+              "x": 0.0,
+              "z": 10.9728
+            },
+            "endPoint": {
+              "x": 7.3152,
+              "z": 10.9728
+            },
+            "height": 2.7432,
+            "thickness": 0.1158,
+            "isExterior": false,
+            "openings": [
+              {
+                "id": "op1-door-off",
+                "wallId": "w1-int-off-fam",
+                "type": "door",
+                "offsetAlongWall": 3.048,
+                "width": 0.8534,
+                "sillHeight": 0.0,
+                "height": 2.0726,
+                "swingDirection": "inward_left",
+                "measurement": {
+                  "sourceType": "documented",
+                  "confidence": 0.8,
+                  "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+                  "verifiedByUser": false,
+                  "updatedAt": "2026-12-30T00:00:00.000Z"
+                }
+              },
+              {
+                "id": "op1-door-bath1",
+                "wallId": "w1-int-off-fam",
+                "type": "door",
+                "offsetAlongWall": 5.334,
+                "width": 0.762,
+                "sillHeight": 0.0,
+                "height": 2.0726,
+                "swingDirection": "inward_left",
+                "measurement": {
+                  "sourceType": "documented",
+                  "confidence": 0.8,
+                  "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+                  "verifiedByUser": false,
+                  "updatedAt": "2026-12-30T00:00:00.000Z"
+                }
+              }
+            ],
+            "measurement": {
+              "sourceType": "documented",
+              "confidence": 0.85,
+              "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+              "verifiedByUser": false,
+              "updatedAt": "2026-12-30T00:00:00.000Z"
+            }
+          },
+          {
+            "id": "w1-int-off-bath",
+            "floorId": "floor-1",
+            "startPoint": {
+              "x": 4.7244,
+              "z": 7.3152
+            },
+            "endPoint": {
+              "x": 4.7244,
+              "z": 10.9728
+            },
+            "height": 2.7432,
+            "thickness": 0.1158,
+            "isExterior": false,
+            "openings": [],
+            "measurement": {
+              "sourceType": "documented",
+              "confidence": 0.85,
+              "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+              "verifiedByUser": false,
+              "updatedAt": "2026-12-30T00:00:00.000Z"
+            }
+          },
+          {
+            "id": "w1-gar-n",
+            "floorId": "floor-1",
+            "startPoint": {
+              "x": 1.2436,
+              "z": 0.0
+            },
+            "endPoint": {
+              "x": 8.5588,
+              "z": 0.0
+            },
+            "height": 2.5908,
+            "thickness": 0.1524,
+            "isExterior": true,
+            "openings": [
+              {
+                "id": "op1-gar-back",
+                "wallId": "w1-gar-n",
+                "type": "door",
+                "offsetAlongWall": 0.9144,
+                "width": 0.9144,
+                "sillHeight": 0.0,
+                "height": 2.0726,
+                "swingDirection": "inward_left",
+                "measurement": {
+                  "sourceType": "documented",
+                  "confidence": 0.8,
+                  "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+                  "verifiedByUser": false,
+                  "updatedAt": "2026-12-30T00:00:00.000Z"
+                }
+              }
+            ],
+            "measurement": {
+              "sourceType": "documented",
+              "confidence": 0.85,
+              "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+              "verifiedByUser": false,
+              "updatedAt": "2026-12-30T00:00:00.000Z"
+            }
+          },
+          {
+            "id": "w1-gar-w",
+            "floorId": "floor-1",
+            "startPoint": {
+              "x": 1.2436,
+              "z": 0.0
+            },
+            "endPoint": {
+              "x": 1.2436,
+              "z": 7.3152
+            },
+            "height": 2.5908,
+            "thickness": 0.1524,
+            "isExterior": true,
+            "openings": [
+              {
+                "id": "op1-gar-win1",
+                "wallId": "w1-gar-w",
+                "type": "window",
+                "offsetAlongWall": 1.3716,
+                "width": 0.9144,
+                "sillHeight": 1.0668,
+                "height": 1.1582,
+                "swingDirection": "none",
+                "measurement": {
+                  "sourceType": "documented",
+                  "confidence": 0.8,
+                  "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+                  "verifiedByUser": false,
+                  "updatedAt": "2026-12-30T00:00:00.000Z"
+                }
+              },
+              {
+                "id": "op1-gar-win2",
+                "wallId": "w1-gar-w",
+                "type": "window",
+                "offsetAlongWall": 4.4196,
+                "width": 0.9144,
+                "sillHeight": 1.0668,
+                "height": 1.1582,
+                "swingDirection": "none",
+                "measurement": {
+                  "sourceType": "documented",
+                  "confidence": 0.8,
+                  "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+                  "verifiedByUser": false,
+                  "updatedAt": "2026-12-30T00:00:00.000Z"
+                }
+              }
+            ],
+            "measurement": {
+              "sourceType": "documented",
+              "confidence": 0.85,
+              "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+              "verifiedByUser": false,
+              "updatedAt": "2026-12-30T00:00:00.000Z"
+            }
+          },
+          {
+            "id": "w1-gar-s",
+            "floorId": "floor-1",
+            "startPoint": {
+              "x": 1.2436,
+              "z": 7.3152
+            },
+            "endPoint": {
+              "x": 8.5588,
+              "z": 7.3152
+            },
+            "height": 2.5908,
+            "thickness": 0.1524,
+            "isExterior": true,
+            "openings": [],
+            "measurement": {
+              "sourceType": "documented",
+              "confidence": 0.85,
+              "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+              "verifiedByUser": false,
+              "updatedAt": "2026-12-30T00:00:00.000Z"
+            }
+          },
+          {
+            "id": "w1-gar-e",
+            "floorId": "floor-1",
+            "startPoint": {
+              "x": 8.5588,
+              "z": 0.0
+            },
+            "endPoint": {
+              "x": 8.5588,
+              "z": 7.3152
+            },
+            "height": 2.5908,
+            "thickness": 0.1524,
+            "isExterior": true,
+            "openings": [
+              {
+                "id": "op1-gar-bay1",
+                "wallId": "w1-gar-e",
+                "type": "sliding_door",
+                "offsetAlongWall": 0.6096,
+                "width": 2.7432,
+                "sillHeight": 0.0,
+                "height": 2.1336,
+                "swingDirection": "none",
+                "measurement": {
+                  "sourceType": "documented",
+                  "confidence": 0.8,
+                  "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+                  "verifiedByUser": false,
+                  "updatedAt": "2026-12-30T00:00:00.000Z"
+                }
+              },
+              {
+                "id": "op1-gar-bay2",
+                "wallId": "w1-gar-e",
+                "type": "sliding_door",
+                "offsetAlongWall": 3.9624,
+                "width": 2.7432,
+                "sillHeight": 0.0,
+                "height": 2.1336,
+                "swingDirection": "none",
+                "measurement": {
+                  "sourceType": "documented",
+                  "confidence": 0.8,
+                  "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+                  "verifiedByUser": false,
+                  "updatedAt": "2026-12-30T00:00:00.000Z"
+                }
+              }
+            ],
+            "measurement": {
+              "sourceType": "documented",
+              "confidence": 0.85,
+              "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+              "verifiedByUser": false,
+              "updatedAt": "2026-12-30T00:00:00.000Z"
+            }
+          },
+          {
+            "id": "w2-south",
+            "floorId": "floor-2",
+            "startPoint": {
+              "x": 0.0,
+              "z": 19.5072
+            },
+            "endPoint": {
+              "x": 9.7536,
+              "z": 19.5072
+            },
+            "height": 2.7432,
+            "thickness": 0.1676,
+            "isExterior": true,
+            "openings": [
+              {
+                "id": "op2-win-b2-s",
+                "wallId": "w2-south",
+                "type": "window",
+                "offsetAlongWall": 1.2192,
+                "width": 1.0668,
+                "sillHeight": 0.762,
+                "height": 1.463,
+                "swingDirection": "none",
+                "measurement": {
+                  "sourceType": "documented",
+                  "confidence": 0.8,
+                  "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+                  "verifiedByUser": false,
+                  "updatedAt": "2026-12-30T00:00:00.000Z"
+                }
+              },
+              {
+                "id": "op2-win-hall-s",
+                "wallId": "w2-south",
+                "type": "window",
+                "offsetAlongWall": 4.3434,
+                "width": 1.0668,
+                "sillHeight": 0.762,
+                "height": 1.463,
+                "swingDirection": "none",
+                "measurement": {
+                  "sourceType": "documented",
+                  "confidence": 0.8,
+                  "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+                  "verifiedByUser": false,
+                  "updatedAt": "2026-12-30T00:00:00.000Z"
+                }
+              },
+              {
+                "id": "op2-win-b3-s",
+                "wallId": "w2-south",
+                "type": "window",
+                "offsetAlongWall": 7.4676,
+                "width": 1.0668,
+                "sillHeight": 0.762,
+                "height": 1.463,
+                "swingDirection": "none",
+                "measurement": {
+                  "sourceType": "documented",
+                  "confidence": 0.8,
+                  "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+                  "verifiedByUser": false,
+                  "updatedAt": "2026-12-30T00:00:00.000Z"
+                }
+              }
+            ],
+            "measurement": {
+              "sourceType": "documented",
+              "confidence": 0.85,
+              "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+              "verifiedByUser": false,
+              "updatedAt": "2026-12-30T00:00:00.000Z"
+            }
+          },
+          {
+            "id": "w2-west-main",
+            "floorId": "floor-2",
+            "startPoint": {
+              "x": 0.0,
+              "z": 14.6304
+            },
+            "endPoint": {
+              "x": 0.0,
+              "z": 19.5072
+            },
+            "height": 2.7432,
+            "thickness": 0.1676,
+            "isExterior": true,
+            "openings": [
+              {
+                "id": "op2-win-b2-w1",
+                "wallId": "w2-west-main",
+                "type": "window",
+                "offsetAlongWall": 0.762,
+                "width": 0.762,
+                "sillHeight": 0.762,
+                "height": 1.463,
+                "swingDirection": "none",
+                "measurement": {
+                  "sourceType": "documented",
+                  "confidence": 0.8,
+                  "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+                  "verifiedByUser": false,
+                  "updatedAt": "2026-12-30T00:00:00.000Z"
+                }
+              },
+              {
+                "id": "op2-win-b2-w2",
+                "wallId": "w2-west-main",
+                "type": "window",
+                "offsetAlongWall": 3.3528,
+                "width": 0.762,
+                "sillHeight": 0.762,
+                "height": 1.463,
+                "swingDirection": "none",
+                "measurement": {
+                  "sourceType": "documented",
+                  "confidence": 0.8,
+                  "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+                  "verifiedByUser": false,
+                  "updatedAt": "2026-12-30T00:00:00.000Z"
+                }
+              }
+            ],
+            "measurement": {
+              "sourceType": "documented",
+              "confidence": 0.85,
+              "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+              "verifiedByUser": false,
+              "updatedAt": "2026-12-30T00:00:00.000Z"
+            }
+          },
+          {
+            "id": "w2-east-main",
+            "floorId": "floor-2",
+            "startPoint": {
+              "x": 9.7536,
+              "z": 14.6304
+            },
+            "endPoint": {
+              "x": 9.7536,
+              "z": 19.5072
+            },
+            "height": 2.7432,
+            "thickness": 0.1676,
+            "isExterior": true,
+            "openings": [
+              {
+                "id": "op2-win-b3-e",
+                "wallId": "w2-east-main",
+                "type": "window",
+                "offsetAlongWall": 2.1336,
+                "width": 0.9144,
+                "sillHeight": 0.762,
+                "height": 1.463,
+                "swingDirection": "none",
+                "measurement": {
+                  "sourceType": "documented",
+                  "confidence": 0.8,
+                  "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+                  "verifiedByUser": false,
+                  "updatedAt": "2026-12-30T00:00:00.000Z"
+                }
+              }
+            ],
+            "measurement": {
+              "sourceType": "documented",
+              "confidence": 0.85,
+              "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+              "verifiedByUser": false,
+              "updatedAt": "2026-12-30T00:00:00.000Z"
+            }
+          },
+          {
+            "id": "w2-north-main-w",
+            "floorId": "floor-2",
+            "startPoint": {
+              "x": 0.0,
+              "z": 14.6304
+            },
+            "endPoint": {
+              "x": 2.347,
+              "z": 14.6304
+            },
+            "height": 2.7432,
+            "thickness": 0.1676,
+            "isExterior": true,
+            "openings": [
+              {
+                "id": "op2-win-b2-n",
+                "wallId": "w2-north-main-w",
+                "type": "window",
+                "offsetAlongWall": 0.6096,
+                "width": 1.0668,
+                "sillHeight": 0.762,
+                "height": 1.3716,
+                "swingDirection": "none",
+                "measurement": {
+                  "sourceType": "documented",
+                  "confidence": 0.8,
+                  "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+                  "verifiedByUser": false,
+                  "updatedAt": "2026-12-30T00:00:00.000Z"
+                }
+              }
+            ],
+            "measurement": {
+              "sourceType": "documented",
+              "confidence": 0.85,
+              "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+              "verifiedByUser": false,
+              "updatedAt": "2026-12-30T00:00:00.000Z"
+            }
+          },
+          {
+            "id": "w2-north-main-e",
+            "floorId": "floor-2",
+            "startPoint": {
+              "x": 7.2238,
+              "z": 14.6304
+            },
+            "endPoint": {
+              "x": 9.7536,
+              "z": 14.6304
+            },
+            "height": 2.7432,
+            "thickness": 0.1676,
+            "isExterior": true,
+            "openings": [
+              {
+                "id": "op2-win-bth-n",
+                "wallId": "w2-north-main-e",
+                "type": "window",
+                "offsetAlongWall": 0.762,
+                "width": 0.9144,
+                "sillHeight": 0.9144,
+                "height": 1.2192,
+                "swingDirection": "none",
+                "measurement": {
+                  "sourceType": "documented",
+                  "confidence": 0.8,
+                  "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+                  "verifiedByUser": false,
+                  "updatedAt": "2026-12-30T00:00:00.000Z"
+                }
+              }
+            ],
+            "measurement": {
+              "sourceType": "documented",
+              "confidence": 0.85,
+              "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+              "verifiedByUser": false,
+              "updatedAt": "2026-12-30T00:00:00.000Z"
+            }
+          },
+          {
+            "id": "w2-north-rear",
+            "floorId": "floor-2",
+            "startPoint": {
+              "x": 2.347,
+              "z": 7.3152
+            },
+            "endPoint": {
+              "x": 7.2238,
+              "z": 7.3152
+            },
+            "height": 2.7432,
+            "thickness": 0.1676,
+            "isExterior": true,
+            "openings": [],
+            "measurement": {
+              "sourceType": "documented",
+              "confidence": 0.85,
+              "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+              "verifiedByUser": false,
+              "updatedAt": "2026-12-30T00:00:00.000Z"
+            }
+          },
+          {
+            "id": "w2-west-rear",
+            "floorId": "floor-2",
+            "startPoint": {
+              "x": 2.347,
+              "z": 7.3152
+            },
+            "endPoint": {
+              "x": 2.347,
+              "z": 14.6304
+            },
+            "height": 2.7432,
+            "thickness": 0.1676,
+            "isExterior": true,
+            "openings": [
+              {
+                "id": "op2-win-mb-w",
+                "wallId": "w2-west-rear",
+                "type": "window",
+                "offsetAlongWall": 1.6764,
+                "width": 1.0668,
+                "sillHeight": 0.762,
+                "height": 1.463,
+                "swingDirection": "none",
+                "measurement": {
+                  "sourceType": "documented",
+                  "confidence": 0.8,
+                  "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+                  "verifiedByUser": false,
+                  "updatedAt": "2026-12-30T00:00:00.000Z"
+                }
+              },
+              {
+                "id": "op2-win-dr-w",
+                "wallId": "w2-west-rear",
+                "type": "window",
+                "offsetAlongWall": 5.334,
+                "width": 0.9144,
+                "sillHeight": 0.9144,
+                "height": 1.2192,
+                "swingDirection": "none",
+                "measurement": {
+                  "sourceType": "documented",
+                  "confidence": 0.8,
+                  "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+                  "verifiedByUser": false,
+                  "updatedAt": "2026-12-30T00:00:00.000Z"
+                }
+              }
+            ],
+            "measurement": {
+              "sourceType": "documented",
+              "confidence": 0.85,
+              "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+              "verifiedByUser": false,
+              "updatedAt": "2026-12-30T00:00:00.000Z"
+            }
+          },
+          {
+            "id": "w2-east-rear",
+            "floorId": "floor-2",
+            "startPoint": {
+              "x": 7.2238,
+              "z": 7.3152
+            },
+            "endPoint": {
+              "x": 7.2238,
+              "z": 14.6304
+            },
+            "height": 2.7432,
+            "thickness": 0.1676,
+            "isExterior": true,
+            "openings": [
+              {
+                "id": "op2-win-mb-e",
+                "wallId": "w2-east-rear",
+                "type": "window",
+                "offsetAlongWall": 1.0668,
+                "width": 0.9144,
+                "sillHeight": 0.762,
+                "height": 1.463,
+                "swingDirection": "none",
+                "measurement": {
+                  "sourceType": "documented",
+                  "confidence": 0.8,
+                  "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+                  "verifiedByUser": false,
+                  "updatedAt": "2026-12-30T00:00:00.000Z"
+                }
+              },
+              {
+                "id": "op2-door-upporch",
+                "wallId": "w2-east-rear",
+                "type": "door",
+                "offsetAlongWall": 3.048,
+                "width": 0.9144,
+                "sillHeight": 0.0,
+                "height": 2.0726,
+                "swingDirection": "outward_right",
+                "measurement": {
+                  "sourceType": "documented",
+                  "confidence": 0.8,
+                  "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+                  "verifiedByUser": false,
+                  "updatedAt": "2026-12-30T00:00:00.000Z"
+                }
+              },
+              {
+                "id": "op2-win-mbath-e",
+                "wallId": "w2-east-rear",
+                "type": "window",
+                "offsetAlongWall": 5.334,
+                "width": 0.9144,
+                "sillHeight": 0.9144,
+                "height": 1.2192,
+                "swingDirection": "none",
+                "measurement": {
+                  "sourceType": "documented",
+                  "confidence": 0.8,
+                  "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+                  "verifiedByUser": false,
+                  "updatedAt": "2026-12-30T00:00:00.000Z"
+                }
+              }
+            ],
+            "measurement": {
+              "sourceType": "documented",
+              "confidence": 0.85,
+              "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+              "verifiedByUser": false,
+              "updatedAt": "2026-12-30T00:00:00.000Z"
+            }
+          },
+          {
+            "id": "w2-int-b2-hall",
+            "floorId": "floor-2",
+            "startPoint": {
+              "x": 3.6576,
+              "z": 14.6304
+            },
+            "endPoint": {
+              "x": 3.6576,
+              "z": 19.5072
+            },
+            "height": 2.7432,
+            "thickness": 0.1067,
+            "isExterior": false,
+            "openings": [
+              {
+                "id": "op2-door-b2",
+                "wallId": "w2-int-b2-hall",
+                "type": "door",
+                "offsetAlongWall": 0.6096,
+                "width": 0.8534,
+                "sillHeight": 0.0,
+                "height": 2.0726,
+                "swingDirection": "inward_left",
+                "measurement": {
+                  "sourceType": "documented",
+                  "confidence": 0.8,
+                  "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+                  "verifiedByUser": false,
+                  "updatedAt": "2026-12-30T00:00:00.000Z"
+                }
+              }
+            ],
+            "measurement": {
+              "sourceType": "documented",
+              "confidence": 0.85,
+              "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+              "verifiedByUser": false,
+              "updatedAt": "2026-12-30T00:00:00.000Z"
+            }
+          },
+          {
+            "id": "w2-int-hall-b3",
+            "floorId": "floor-2",
+            "startPoint": {
+              "x": 6.096,
+              "z": 14.6304
+            },
+            "endPoint": {
+              "x": 6.096,
+              "z": 19.5072
+            },
+            "height": 2.7432,
+            "thickness": 0.1067,
+            "isExterior": false,
+            "openings": [
+              {
+                "id": "op2-door-b3",
+                "wallId": "w2-int-hall-b3",
+                "type": "door",
+                "offsetAlongWall": 2.4384,
+                "width": 0.8534,
+                "sillHeight": 0.0,
+                "height": 2.0726,
+                "swingDirection": "inward_left",
+                "measurement": {
+                  "sourceType": "documented",
+                  "confidence": 0.8,
+                  "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+                  "verifiedByUser": false,
+                  "updatedAt": "2026-12-30T00:00:00.000Z"
+                }
+              },
+              {
+                "id": "op2-door-bth2",
+                "wallId": "w2-int-hall-b3",
+                "type": "door",
+                "offsetAlongWall": 0.4572,
+                "width": 0.762,
+                "sillHeight": 0.0,
+                "height": 2.0726,
+                "swingDirection": "inward_left",
+                "measurement": {
+                  "sourceType": "documented",
+                  "confidence": 0.8,
+                  "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+                  "verifiedByUser": false,
+                  "updatedAt": "2026-12-30T00:00:00.000Z"
+                }
+              }
+            ],
+            "measurement": {
+              "sourceType": "documented",
+              "confidence": 0.85,
+              "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+              "verifiedByUser": false,
+              "updatedAt": "2026-12-30T00:00:00.000Z"
+            }
+          },
+          {
+            "id": "w2-int-b3-bth",
+            "floorId": "floor-2",
+            "startPoint": {
+              "x": 6.096,
+              "z": 16.4592
+            },
+            "endPoint": {
+              "x": 9.7536,
+              "z": 16.4592
+            },
+            "height": 2.7432,
+            "thickness": 0.1067,
+            "isExterior": false,
+            "openings": [],
+            "measurement": {
+              "sourceType": "documented",
+              "confidence": 0.85,
+              "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+              "verifiedByUser": false,
+              "updatedAt": "2026-12-30T00:00:00.000Z"
+            }
+          },
+          {
+            "id": "w2-int-main-split",
+            "floorId": "floor-2",
+            "startPoint": {
+              "x": 2.347,
+              "z": 14.6304
+            },
+            "endPoint": {
+              "x": 7.2238,
+              "z": 14.6304
+            },
+            "height": 2.7432,
+            "thickness": 0.1067,
+            "isExterior": false,
+            "openings": [
+              {
+                "id": "op2-door-master",
+                "wallId": "w2-int-main-split",
+                "type": "door",
+                "offsetAlongWall": 1.9812,
+                "width": 0.8534,
+                "sillHeight": 0.0,
+                "height": 2.0726,
+                "swingDirection": "inward_left",
+                "measurement": {
+                  "sourceType": "documented",
+                  "confidence": 0.8,
+                  "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+                  "verifiedByUser": false,
+                  "updatedAt": "2026-12-30T00:00:00.000Z"
+                }
+              }
+            ],
+            "measurement": {
+              "sourceType": "documented",
+              "confidence": 0.85,
+              "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+              "verifiedByUser": false,
+              "updatedAt": "2026-12-30T00:00:00.000Z"
+            }
+          },
+          {
+            "id": "w2-int-mb-dress",
+            "floorId": "floor-2",
+            "startPoint": {
+              "x": 2.347,
+              "z": 11.5824
+            },
+            "endPoint": {
+              "x": 7.2238,
+              "z": 11.5824
+            },
+            "height": 2.7432,
+            "thickness": 0.1067,
+            "isExterior": false,
+            "openings": [
+              {
+                "id": "op2-arch-mb",
+                "wallId": "w2-int-mb-dress",
+                "type": "archway",
+                "offsetAlongWall": 1.9812,
+                "width": 0.8534,
+                "sillHeight": 0.0,
+                "height": 2.1336,
+                "swingDirection": "none",
+                "measurement": {
+                  "sourceType": "documented",
+                  "confidence": 0.8,
+                  "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+                  "verifiedByUser": false,
+                  "updatedAt": "2026-12-30T00:00:00.000Z"
+                }
+              }
+            ],
+            "measurement": {
+              "sourceType": "documented",
+              "confidence": 0.85,
+              "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+              "verifiedByUser": false,
+              "updatedAt": "2026-12-30T00:00:00.000Z"
+            }
+          },
+          {
+            "id": "w2-int-dress-hall",
+            "floorId": "floor-2",
+            "startPoint": {
+              "x": 4.2672,
+              "z": 11.5824
+            },
+            "endPoint": {
+              "x": 4.2672,
+              "z": 14.6304
+            },
+            "height": 2.7432,
+            "thickness": 0.1067,
+            "isExterior": false,
+            "openings": [
+              {
+                "id": "op2-door-dress",
+                "wallId": "w2-int-dress-hall",
+                "type": "door",
+                "offsetAlongWall": 1.0668,
+                "width": 0.762,
+                "sillHeight": 0.0,
+                "height": 2.0726,
+                "swingDirection": "inward_left",
+                "measurement": {
+                  "sourceType": "documented",
+                  "confidence": 0.8,
+                  "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+                  "verifiedByUser": false,
+                  "updatedAt": "2026-12-30T00:00:00.000Z"
+                }
+              }
+            ],
+            "measurement": {
+              "sourceType": "documented",
+              "confidence": 0.85,
+              "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+              "verifiedByUser": false,
+              "updatedAt": "2026-12-30T00:00:00.000Z"
+            }
+          },
+          {
+            "id": "w2-int-hall-mbath",
+            "floorId": "floor-2",
+            "startPoint": {
+              "x": 5.1816,
+              "z": 11.5824
+            },
+            "endPoint": {
+              "x": 5.1816,
+              "z": 14.6304
+            },
+            "height": 2.7432,
+            "thickness": 0.1067,
+            "isExterior": false,
+            "openings": [
+              {
+                "id": "op2-door-mbath",
+                "wallId": "w2-int-hall-mbath",
+                "type": "door",
+                "offsetAlongWall": 1.0668,
+                "width": 0.762,
+                "sillHeight": 0.0,
+                "height": 2.0726,
+                "swingDirection": "inward_left",
+                "measurement": {
+                  "sourceType": "documented",
+                  "confidence": 0.8,
+                  "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+                  "verifiedByUser": false,
+                  "updatedAt": "2026-12-30T00:00:00.000Z"
+                }
+              }
+            ],
+            "measurement": {
+              "sourceType": "documented",
+              "confidence": 0.85,
+              "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+              "verifiedByUser": false,
+              "updatedAt": "2026-12-30T00:00:00.000Z"
+            }
+          }
+        ],
+        "objects": [
+          {
+            "id": "obj-chimney",
+            "floorId": "floor-1",
+            "parentAreaId": "room-living",
+            "name": "Brick Chimney",
+            "category": "fixture",
+            "geometryType": "box",
+            "position": {
+              "x": -0.3658,
+              "y": 0.0,
+              "z": 17.0688
+            },
+            "dimensions": {
+              "width": 0.7315,
+              "height": 8.9002,
+              "depth": 1.463
+            },
+            "rotationDeg": 0,
+            "colorHex": "#8f4a3c",
+            "material": "Brick",
+            "status": "existing",
+            "castsShadow": true,
+            "measurement": {
+              "sourceType": "documented",
+              "confidence": 0.7,
+              "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+              "verifiedByUser": false,
+              "updatedAt": "2026-12-30T00:00:00.000Z"
+            }
+          },
+          {
+            "id": "obj-woodstove",
+            "floorId": "floor-1",
+            "parentAreaId": "room-living",
+            "name": "Woodstove & Hearth",
+            "category": "furniture",
+            "geometryType": "box",
+            "position": {
+              "x": 0.5486,
+              "y": 0.0,
+              "z": 17.0688
+            },
+            "dimensions": {
+              "width": 0.7315,
+              "height": 0.7925,
+              "depth": 0.9754
+            },
+            "rotationDeg": 0,
+            "colorHex": "#374151",
+            "material": "Cast Iron",
+            "status": "existing",
+            "castsShadow": true,
+            "measurement": {
+              "sourceType": "documented",
+              "confidence": 0.7,
+              "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+              "verifiedByUser": false,
+              "updatedAt": "2026-12-30T00:00:00.000Z"
+            }
+          },
+          {
+            "id": "obj-sofa-liv",
+            "floorId": "floor-1",
+            "parentAreaId": "room-living",
+            "name": "Living Room Sofa",
+            "category": "furniture",
+            "geometryType": "box",
+            "position": {
+              "x": 2.0726,
+              "y": 0.0,
+              "z": 17.0688
+            },
+            "dimensions": {
+              "width": 0.9144,
+              "height": 0.7925,
+              "depth": 2.286
+            },
+            "rotationDeg": 0,
+            "colorHex": "#64748b",
+            "material": "Fabric",
+            "status": "existing",
+            "castsShadow": true,
+            "measurement": {
+              "sourceType": "documented",
+              "confidence": 0.7,
+              "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+              "verifiedByUser": false,
+              "updatedAt": "2026-12-30T00:00:00.000Z"
+            }
+          },
+          {
+            "id": "obj-kitchen-counter",
+            "floorId": "floor-1",
+            "parentAreaId": "room-kitchen-dining",
+            "name": "Kitchen Counter & Sink",
+            "category": "fixture",
+            "geometryType": "composite_counter",
+            "position": {
+              "x": 9.083,
+              "y": 0.0,
+              "z": 15.8496
+            },
+            "dimensions": {
+              "width": 0.6706,
+              "height": 0.9144,
+              "depth": 2.1336
+            },
+            "rotationDeg": 0,
+            "colorHex": "#e5e7eb",
+            "material": "Butcher Block / Painted Wood",
+            "status": "existing",
+            "castsShadow": true,
+            "measurement": {
+              "sourceType": "documented",
+              "confidence": 0.7,
+              "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+              "verifiedByUser": false,
+              "updatedAt": "2026-12-30T00:00:00.000Z"
+            }
+          },
+          {
+            "id": "obj-dining-table",
+            "floorId": "floor-1",
+            "parentAreaId": "room-kitchen-dining",
+            "name": "Dining Table",
+            "category": "furniture",
+            "geometryType": "box",
+            "position": {
+              "x": 7.7724,
+              "y": 0.0,
+              "z": 17.6784
+            },
+            "dimensions": {
+              "width": 1.2192,
+              "height": 0.762,
+              "depth": 2.1336
+            },
+            "rotationDeg": 0,
+            "colorHex": "#9a6b43",
+            "material": "Hardwood",
+            "status": "existing",
+            "castsShadow": true,
+            "measurement": {
+              "sourceType": "documented",
+              "confidence": 0.7,
+              "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+              "verifiedByUser": false,
+              "updatedAt": "2026-12-30T00:00:00.000Z"
+            }
+          },
+          {
+            "id": "obj-family-sofa",
+            "floorId": "floor-1",
+            "parentAreaId": "room-family",
+            "name": "Family Room Sofa",
+            "category": "furniture",
+            "geometryType": "box",
+            "position": {
+              "x": 3.6576,
+              "y": 0.0,
+              "z": 12.8016
+            },
+            "dimensions": {
+              "width": 2.5908,
+              "height": 0.823,
+              "depth": 0.9754
+            },
+            "rotationDeg": 0,
+            "colorHex": "#475569",
+            "material": "Fabric",
+            "status": "existing",
+            "castsShadow": true,
+            "measurement": {
+              "sourceType": "documented",
+              "confidence": 0.7,
+              "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+              "verifiedByUser": false,
+              "updatedAt": "2026-12-30T00:00:00.000Z"
+            }
+          },
+          {
+            "id": "obj-office-bed",
+            "floorId": "floor-1",
+            "parentAreaId": "room-office",
+            "name": "Office Daybed / Guest Bed",
+            "category": "furniture",
+            "geometryType": "box",
+            "position": {
+              "x": 1.6764,
+              "y": 0.0,
+              "z": 9.144
+            },
+            "dimensions": {
+              "width": 1.524,
+              "height": 0.6706,
+              "depth": 1.9812
+            },
+            "rotationDeg": 0,
+            "colorHex": "#cbd5e1",
+            "material": "Wood / Linen",
+            "status": "existing",
+            "castsShadow": true,
+            "measurement": {
+              "sourceType": "documented",
+              "confidence": 0.7,
+              "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+              "verifiedByUser": false,
+              "updatedAt": "2026-12-30T00:00:00.000Z"
+            }
+          },
+          {
+            "id": "obj-bath1-tub",
+            "floorId": "floor-1",
+            "parentAreaId": "room-bath-1",
+            "name": "Bath Tub & Vanity",
+            "category": "fixture",
+            "geometryType": "box",
+            "position": {
+              "x": 6.0046,
+              "y": 0.0,
+              "z": 8.0772
+            },
+            "dimensions": {
+              "width": 1.524,
+              "height": 0.6706,
+              "depth": 0.7925
+            },
+            "rotationDeg": 0,
+            "colorHex": "#f8fafc",
+            "material": "Porcelain",
+            "status": "existing",
+            "castsShadow": true,
+            "measurement": {
+              "sourceType": "documented",
+              "confidence": 0.7,
+              "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+              "verifiedByUser": false,
+              "updatedAt": "2026-12-30T00:00:00.000Z"
+            }
+          },
+          {
+            "id": "obj-front-porch-roof",
+            "floorId": "floor-1",
+            "parentAreaId": "room-front-porch",
+            "name": "Front Porch Roof",
+            "category": "roof",
+            "geometryType": "roof_plane",
+            "position": {
+              "x": 4.8768,
+              "y": 2.6822,
+              "z": 20.513
+            },
+            "dimensions": {
+              "width": 9.906,
+              "height": 0.6706,
+              "depth": 2.1031
+            },
+            "rotationDeg": 0,
+            "colorHex": "#64748b",
+            "material": "5V Metal Roofing",
+            "status": "existing",
+            "castsShadow": true,
+            "measurement": {
+              "sourceType": "documented",
+              "confidence": 0.7,
+              "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+              "verifiedByUser": false,
+              "updatedAt": "2026-12-30T00:00:00.000Z"
+            }
+          },
+          {
+            "id": "obj-wrap-porch-roof",
+            "floorId": "floor-1",
+            "parentAreaId": "room-wrap-porch",
+            "name": "East Wrap Porch Roof",
+            "category": "roof",
+            "geometryType": "roof_plane",
+            "position": {
+              "x": 10.7594,
+              "y": 2.6822,
+              "z": 16.2458
+            },
+            "dimensions": {
+              "width": 2.1031,
+              "height": 0.6706,
+              "depth": 10.607
+            },
+            "rotationDeg": 0,
+            "colorHex": "#64748b",
+            "material": "5V Metal Roofing",
+            "status": "existing",
+            "castsShadow": true,
+            "measurement": {
+              "sourceType": "documented",
+              "confidence": 0.7,
+              "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+              "verifiedByUser": false,
+              "updatedAt": "2026-12-30T00:00:00.000Z"
+            }
+          },
+          {
+            "id": "obj-post-fp-1",
+            "floorId": "floor-1",
+            "parentAreaId": "room-front-porch",
+            "name": "Porch Post W",
+            "category": "fixture",
+            "geometryType": "box",
+            "position": {
+              "x": 0.1524,
+              "y": 0.0,
+              "z": 21.3665
+            },
+            "dimensions": {
+              "width": 0.1524,
+              "height": 2.6822,
+              "depth": 0.1524
+            },
+            "rotationDeg": 0,
+            "colorHex": "#f1f5f9",
+            "material": "6x6 Timber",
+            "status": "existing",
+            "castsShadow": true,
+            "measurement": {
+              "sourceType": "documented",
+              "confidence": 0.7,
+              "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+              "verifiedByUser": false,
+              "updatedAt": "2026-12-30T00:00:00.000Z"
+            }
+          },
+          {
+            "id": "obj-post-fp-2",
+            "floorId": "floor-1",
+            "parentAreaId": "room-front-porch",
+            "name": "Porch Post Mid-W",
+            "category": "fixture",
+            "geometryType": "box",
+            "position": {
+              "x": 3.81,
+              "y": 0.0,
+              "z": 21.3665
+            },
+            "dimensions": {
+              "width": 0.1524,
+              "height": 2.6822,
+              "depth": 0.1524
+            },
+            "rotationDeg": 0,
+            "colorHex": "#f1f5f9",
+            "material": "6x6 Timber",
+            "status": "existing",
+            "castsShadow": true,
+            "measurement": {
+              "sourceType": "documented",
+              "confidence": 0.7,
+              "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+              "verifiedByUser": false,
+              "updatedAt": "2026-12-30T00:00:00.000Z"
+            }
+          },
+          {
+            "id": "obj-post-fp-3",
+            "floorId": "floor-1",
+            "parentAreaId": "room-front-porch",
+            "name": "Porch Post Mid-E",
+            "category": "fixture",
+            "geometryType": "box",
+            "position": {
+              "x": 5.9436,
+              "y": 0.0,
+              "z": 21.3665
+            },
+            "dimensions": {
+              "width": 0.1524,
+              "height": 2.6822,
+              "depth": 0.1524
+            },
+            "rotationDeg": 0,
+            "colorHex": "#f1f5f9",
+            "material": "6x6 Timber",
+            "status": "existing",
+            "castsShadow": true,
+            "measurement": {
+              "sourceType": "documented",
+              "confidence": 0.7,
+              "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+              "verifiedByUser": false,
+              "updatedAt": "2026-12-30T00:00:00.000Z"
+            }
+          },
+          {
+            "id": "obj-post-fp-4",
+            "floorId": "floor-1",
+            "parentAreaId": "room-front-porch",
+            "name": "Porch Post E",
+            "category": "fixture",
+            "geometryType": "box",
+            "position": {
+              "x": 9.6012,
+              "y": 0.0,
+              "z": 21.3665
+            },
+            "dimensions": {
+              "width": 0.1524,
+              "height": 2.6822,
+              "depth": 0.1524
+            },
+            "rotationDeg": 0,
+            "colorHex": "#f1f5f9",
+            "material": "6x6 Timber",
+            "status": "existing",
+            "castsShadow": true,
+            "measurement": {
+              "sourceType": "documented",
+              "confidence": 0.7,
+              "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+              "verifiedByUser": false,
+              "updatedAt": "2026-12-30T00:00:00.000Z"
+            }
+          },
+          {
+            "id": "obj-driveway",
+            "floorId": "floor-1",
+            "parentAreaId": "room-garage",
+            "name": "Concrete Driveway Apron",
+            "category": "other",
+            "geometryType": "box",
+            "position": {
+              "x": 10.3632,
+              "y": 0.0,
+              "z": 3.6576
+            },
+            "dimensions": {
+              "width": 3.5052,
+              "height": 0.0457,
+              "depth": 7.3152
+            },
+            "rotationDeg": 0,
+            "colorHex": "#cbd5e1",
+            "material": "Concrete",
+            "status": "existing",
+            "castsShadow": false,
+            "measurement": {
+              "sourceType": "documented",
+              "confidence": 0.7,
+              "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+              "verifiedByUser": false,
+              "updatedAt": "2026-12-30T00:00:00.000Z"
+            }
+          },
+          {
+            "id": "obj2-main-bed",
+            "floorId": "floor-2",
+            "parentAreaId": "room-main-bed",
+            "name": "Main Bedroom Bed",
+            "category": "furniture",
+            "geometryType": "box",
+            "position": {
+              "x": 4.7854,
+              "y": 3.048,
+              "z": 8.8392
+            },
+            "dimensions": {
+              "width": 1.9812,
+              "height": 0.6706,
+              "depth": 2.1336
+            },
+            "rotationDeg": 0,
+            "colorHex": "#e2e8f0",
+            "material": "Wood / Linen",
+            "status": "existing",
+            "castsShadow": true,
+            "measurement": {
+              "sourceType": "documented",
+              "confidence": 0.7,
+              "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+              "verifiedByUser": false,
+              "updatedAt": "2026-12-30T00:00:00.000Z"
+            }
+          },
+          {
+            "id": "obj2-bed-2",
+            "floorId": "floor-2",
+            "parentAreaId": "room-bed-2",
+            "name": "Bedroom 2 Bed",
+            "category": "furniture",
+            "geometryType": "box",
+            "position": {
+              "x": 1.524,
+              "y": 3.048,
+              "z": 17.0688
+            },
+            "dimensions": {
+              "width": 1.3716,
+              "height": 0.6401,
+              "depth": 1.9812
+            },
+            "rotationDeg": 0,
+            "colorHex": "#cbd5e1",
+            "material": "Wood / Linen",
+            "status": "existing",
+            "castsShadow": true,
+            "measurement": {
+              "sourceType": "documented",
+              "confidence": 0.7,
+              "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+              "verifiedByUser": false,
+              "updatedAt": "2026-12-30T00:00:00.000Z"
+            }
+          },
+          {
+            "id": "obj2-bed-3",
+            "floorId": "floor-2",
+            "parentAreaId": "room-bed-3",
+            "name": "Bedroom 3 Bed",
+            "category": "furniture",
+            "geometryType": "box",
+            "position": {
+              "x": 8.2296,
+              "y": 3.048,
+              "z": 17.9832
+            },
+            "dimensions": {
+              "width": 1.3716,
+              "height": 0.6401,
+              "depth": 1.9812
+            },
+            "rotationDeg": 0,
+            "colorHex": "#cbd5e1",
+            "material": "Wood / Linen",
+            "status": "existing",
+            "castsShadow": true,
+            "measurement": {
+              "sourceType": "documented",
+              "confidence": 0.7,
+              "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+              "verifiedByUser": false,
+              "updatedAt": "2026-12-30T00:00:00.000Z"
+            }
+          },
+          {
+            "id": "obj2-main-tub",
+            "floorId": "floor-2",
+            "parentAreaId": "room-main-bath",
+            "name": "Main Bath Tub",
+            "category": "fixture",
+            "geometryType": "box",
+            "position": {
+              "x": 6.1874,
+              "y": 3.048,
+              "z": 13.1064
+            },
+            "dimensions": {
+              "width": 0.9144,
+              "height": 0.6096,
+              "depth": 1.6764
+            },
+            "rotationDeg": 0,
+            "colorHex": "#f8fafc",
+            "material": "Porcelain",
+            "status": "existing",
+            "castsShadow": true,
+            "measurement": {
+              "sourceType": "documented",
+              "confidence": 0.7,
+              "sourceReference": "FreeFarmhouse \u2014 American Farmhouse Extended Sheet A1.0/A2.0/A3.0 (2021-12-25), Jay Osborne, CC BY-SA 4.0",
+              "verifiedByUser": false,
+              "updatedAt": "2026-12-30T00:00:00.000Z"
+            }
+          }
+        ],
+        "floorPlans": []
+      },
+      "operations": [],
+      "assumptions": [
+        "Attribution: American Farmhouse Extended by Jay Osborne / FreeFarmhouse (https://www.freefarmhouse.com/), licensed under CC BY-SA 4.0.",
+        "Dimensions converted from Sheet A1.0/A2.0/A3.0 (10'-0\" floor-to-floor, 9'-0\" ceiling, 32'x16' main volume, 24'x24' rear wing & garage) into meters.",
+        "Illustrative geometric demo model \u2014 not for structural or permit construction; verify all dimensions against original drawings.",
+        "Default Virginia Piedmont location set strictly for interactive Sun Study preview (not the site of a real house)."
+      ],
+      "createdAt": "2026-12-30T00:00:00.000Z",
+      "updatedAt": "2026-12-30T00:00:00.000Z"
+    }
+  ]
+}

@@ -655,6 +655,35 @@ describe("WorkspaceShell", () => {
     expect(within(gltfSection).getByRole("button", { name: "Clear Model" }).hasAttribute("disabled")).toBe(true);
     expect(gltfSection.textContent).toContain("Domain dimensions and collision bounds stay authoritative");
   });
+
+  it("imports Farmhouse Extended sample and switches cleanly between 1st Floor and 2nd Floor", async () => {
+    const { api } = makeMockApi();
+    render(<WorkspaceShell apiClient={api} />);
+
+    await screen.findByText("Welcome to HomeTwin");
+    fireEvent.click(screen.getByRole("button", { name: "Import Farmhouse Extended" }));
+
+    const hierarchy = await screen.findByRole("complementary", { name: "Scene hierarchy" });
+    expect(within(hierarchy).getByRole("heading", { name: "1st Floor" })).toBeTruthy();
+    expect(within(hierarchy).getByText("Rooms (9)")).toBeTruthy();
+    expect(within(hierarchy).getByText("Walls (15)")).toBeTruthy();
+    expect(within(hierarchy).getByText("Objects (15)")).toBeTruthy();
+    expect(screen.getByTestId("scene-root-mock").textContent).toBe("3D:9r/15w/15o");
+
+    // Select a 1st floor room, then switch to 2nd Floor and verify selection clears and counts update
+    const roomsRegion = within(hierarchy).getByRole("region", { name: "Rooms" });
+    fireEvent.click(within(roomsRegion).getByRole("button", { name: /Living Room/ }));
+    expect(screen.getByTestId("scene-root-mock").getAttribute("data-selected")).toBe("room:room-living");
+
+    const floorSelect = within(hierarchy).getByLabelText("Active floor") as HTMLSelectElement;
+    expect(Array.from(floorSelect.options).map((o) => o.text)).toEqual(["1st Floor", "2nd Floor"]);
+    fireEvent.change(floorSelect, { target: { value: "floor-2" } });
+
+    expect(within(hierarchy).getByRole("heading", { name: "2nd Floor" })).toBeTruthy();
+    expect(within(hierarchy).getByText("Rooms (8)")).toBeTruthy();
+    expect(within(hierarchy).getByText("Walls (15)")).toBeTruthy();
+    expect(within(hierarchy).getByText("Objects (4)")).toBeTruthy();
+    expect(screen.getByTestId("scene-root-mock").textContent).toBe("3D:8r/15w/4o");
+    expect(screen.getByTestId("scene-root-mock").getAttribute("data-selected")).toBe("none");
+  });
 });
-
-

@@ -16,6 +16,7 @@ import {
   type Wall,
 } from "@hometwin/shared-schemas";
 import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import rawFarmhouse from "../../../../samples/american-farmhouse-extended.hometwin.json";
 import rawPoolPatio from "../../../../samples/pool-patio.hometwin.json";
 import rawRectRoom from "../../../../samples/rect-room.hometwin.json";
 import { type AlignmentLayerData, AlignmentPanel } from "../features/alignment";
@@ -114,7 +115,7 @@ import "./WorkspaceShell.css";
 type HealthState = "checking" | "online" | "offline";
 type ViewMode = "2d" | "split" | "3d" | "materials";
 type LeftSidebarTab = "model" | "floorplan" | "sun" | "align";
-type SampleKey = "rect-room" | "pool-patio";
+type SampleKey = "farmhouse" | "rect-room" | "pool-patio";
 
 interface CustomGltfEntry {
   model: LoadedGlbModel;
@@ -205,7 +206,12 @@ function toFileSlug(name: string): string {
 }
 
 function parseSampleEnvelope(key: SampleKey) {
-  const raw = key === "rect-room" ? rawRectRoom : rawPoolPatio;
+  const raw =
+    key === "farmhouse"
+      ? rawFarmhouse
+      : key === "rect-room"
+        ? rawRectRoom
+        : rawPoolPatio;
   return ProjectExportEnvelopeSchema.parse(raw);
 }
 
@@ -268,6 +274,7 @@ export function WorkspaceShell({ apiClient }: WorkspaceShellProps) {
   const [viewMode, setViewMode] = useState<ViewMode>("split");
   const [leftTab, setLeftTab] = useState<LeftSidebarTab>("model");
   const [selectedEntity, setSelectedEntity] = useState<SelectedPlanEntity | null>(null);
+  const [activeFloorId, setActiveFloorId] = useState<string | null>(null);
   const [newProjectName, setNewProjectName] = useState("My Home Project");
 
   const [floorPlans, setFloorPlans] = useState<FloorPlanReference[]>([]);
@@ -431,6 +438,7 @@ export function WorkspaceShell({ apiClient }: WorkspaceShellProps) {
           const loaded = await loadProjectById(first.id, controller.signal);
           if (controller.signal.aborted || requestSeq !== activeRequestRef.current) return;
           setWorkspace(loaded);
+          setActiveFloorId(null);
           setSelectedEntity(null);
           await refreshFloorPlans(loaded.project.id, requestSeq, controller.signal);
         }
@@ -458,14 +466,22 @@ export function WorkspaceShell({ apiClient }: WorkspaceShellProps) {
     }
   }, [workspace]);
 
+  const resolvedFloorId = useMemo(() => {
+    if (!activeScenario) return undefined;
+    if (activeFloorId && activeScenario.snapshot.floors.some((f) => f.id === activeFloorId)) {
+      return activeFloorId;
+    }
+    return activeScenario.snapshot.floors[0]?.id;
+  }, [activeFloorId, activeScenario]);
+
   const activeFloor = useMemo(() => {
     if (!workspace || !activeScenario) return null;
     try {
-      return extractPlanFloor(workspace);
+      return extractPlanFloor(workspace, resolvedFloorId);
     } catch {
       return null;
     }
-  }, [activeScenario, workspace]);
+  }, [activeScenario, resolvedFloorId, workspace]);
 
   const isDraftScenario = activeScenario?.status === "draft";
   const isArchivedScenario = activeScenario ? isScenarioReadOnly(activeScenario.status) : false;
@@ -758,6 +774,7 @@ export function WorkspaceShell({ apiClient }: WorkspaceShellProps) {
       const loaded = await loadProjectById(projectId);
       if (requestSeq !== activeRequestRef.current) return;
       setWorkspace(loaded);
+      setActiveFloorId(null);
       setSelectedEntity(null);
       setAssistantOpen(false);
       setSunStudyEnabled(false);
@@ -790,6 +807,7 @@ export function WorkspaceShell({ apiClient }: WorkspaceShellProps) {
       }
       setProjects((prev) => [toSummary(created), ...prev.filter((p) => p.id !== created.id)]);
       setWorkspace({ project: created, scenarios });
+      setActiveFloorId(null);
       setSelectedEntity(null);
       setAssistantOpen(false);
       setSunStudyEnabled(false);
@@ -819,6 +837,7 @@ export function WorkspaceShell({ apiClient }: WorkspaceShellProps) {
       if (requestSeq !== activeRequestRef.current) return;
       setProjects((prev) => [toSummary(imported.project), ...prev.filter((p) => p.id !== imported.project.id)]);
       setWorkspace({ project: imported.project, scenarios: imported.scenarios });
+      setActiveFloorId(null);
       setSelectedEntity(null);
       setAssistantOpen(false);
       setSunStudyEnabled(false);
@@ -1386,12 +1405,13 @@ export function WorkspaceShell({ apiClient }: WorkspaceShellProps) {
             disabled={busy}
             onChange={(e) => {
               const value = e.target.value;
-              if (value === "rect-room" || value === "pool-patio") {
+              if (value === "farmhouse" || value === "rect-room" || value === "pool-patio") {
                 void handleImportSample(value);
               }
             }}
           >
             <option value="">Load Sample...</option>
+            <option value="farmhouse">Farmhouse Extended</option>
             <option value="rect-room">Rect Room (4×3)</option>
             <option value="pool-patio">Pool &amp; Patio</option>
           </select>
@@ -1524,6 +1544,15 @@ export function WorkspaceShell({ apiClient }: WorkspaceShellProps) {
             </form>
             <div className="ht-ws-divider">or import a sample</div>
             <div className="ht-ws-sample-row">
+              <button
+                type="button"
+                className="ht-ws-btn"
+                style={{ gridColumn: "1 / -1" }}
+                disabled={busy}
+                onClick={() => void handleImportSample("farmhouse")}
+              >
+                Import Farmhouse Extended
+              </button>
               <button type="button" className="ht-ws-btn" disabled={busy} onClick={() => void handleImportSample("rect-room")}>
                 Import Rect Room Sample
               </button>
@@ -1617,6 +1646,12 @@ export function WorkspaceShell({ apiClient }: WorkspaceShellProps) {
             {leftTab === "model" ? (
               <HierarchyPanel
                 floor={activeFloor}
+                floors={activeScenario.snapshot.floors}
+                activeFloorId={activeFloor.floor.id}
+                onSelectFloor={(floorId) => {
+                  setActiveFloorId(floorId);
+                  setSelectedEntity(null);
+                }}
                 unitSystem={unitSystem}
                 selectedEntity={selectedEntity}
                 onSelectEntity={setSelectedEntity}

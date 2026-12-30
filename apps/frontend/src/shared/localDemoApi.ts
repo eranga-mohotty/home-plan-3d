@@ -35,6 +35,7 @@ import {
   type ToolCallLogEntry,
   type Wall,
 } from "@hometwin/shared-schemas";
+import rawFarmhouse from "../../../../samples/american-farmhouse-extended.hometwin.json";
 import rawPoolPatio from "../../../../samples/pool-patio.hometwin.json";
 import rawRectRoom from "../../../../samples/rect-room.hometwin.json";
 import {
@@ -55,8 +56,8 @@ import {
   type UploadFloorPlanInput,
 } from "./api";
 
-const STORE_KEY = "hometwin.browser-demo.v1";
-const BLOB_PREFIX = "hometwin.browser-demo.v1.blob:";
+const STORE_KEY = "hometwin.browser-demo.v2";
+const BLOB_PREFIX = "hometwin.browser-demo.v2.blob:";
 const MAX_FLOOR_PLAN_BYTES = 25 * 1024 * 1024;
 const MAX_IMAGE_DIMENSION_PX = 16_384;
 const DEFAULT_CEILING_HEIGHT_METERS = 2.7;
@@ -143,16 +144,19 @@ function mapGeometryError(error: unknown): never {
 }
 
 function createSeededState(): DemoStoreState {
+  const farmhouse = ProjectExportEnvelopeSchema.parse(rawFarmhouse);
   const pool = ProjectExportEnvelopeSchema.parse(rawPoolPatio);
   const rect = ProjectExportEnvelopeSchema.parse(rawRectRoom);
   return {
-    projects: [clone(pool.project), clone(rect.project)],
+    projects: [clone(farmhouse.project), clone(pool.project), clone(rect.project)],
     descriptions: {
+      [farmhouse.project.id]: farmhouse.scenarios[0]?.description ?? null,
       [pool.project.id]: pool.scenarios[0]?.description ?? null,
       [rect.project.id]: rect.scenarios[0]?.description ?? null,
     },
-    scenarios: [...clone(pool.scenarios), ...clone(rect.scenarios)],
+    scenarios: [...clone(farmhouse.scenarios), ...clone(pool.scenarios), ...clone(rect.scenarios)],
     floorPlans: {
+      [farmhouse.project.id]: clone(farmhouse.scenarios[0]?.snapshot.floorPlans ?? []),
       [pool.project.id]: clone(pool.scenarios[0]?.snapshot.floorPlans ?? []),
       [rect.project.id]: clone(rect.scenarios[0]?.snapshot.floorPlans ?? []),
     },

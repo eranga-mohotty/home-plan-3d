@@ -26,6 +26,28 @@ pnpm test         # Run all Vitest unit + integration tests
 pnpm test:e2e     # Run Playwright end-to-end tests
 ```
 
+## Live Demo
+
+Try the browser-only static demo on GitHub Pages (zero backend or API keys required; projects persist locally in `localStorage`):
+
+- https://eranga-mohotty.github.io/home-plan-3d/
+
+## Sample Projects & Attribution
+
+- **`samples/american-farmhouse-extended.hometwin.json`** *(default demo)* — Two-story architectural sample (`1st Floor` and `2nd Floor`: 17 rooms, 30 walls, 19 objects; imperial display units; Virginia Piedmont location for interactive Sun Study preview).
+  - Reference drawing: `apps/frontend/public/samples/american-farmhouse-1st-floor.png` (cropped Sheet A1.0).
+  - Attribution: Adapted from **American Farmhouse Extended** by **Jay Osborne / FreeFarmhouse** (https://www.freefarmhouse.com/, Sheet A1.0/A2.0/A3.0, 2021-12-25), licensed under **CC BY-SA 4.0**. Illustrative model converted from feet/inches to internal meters — not for structural or permit construction.
+- **`samples/pool-patio.hometwin.json`** — Single-floor outdoor pool and patio sample (`Asia/Colombo`).
+- **`samples/rect-room.hometwin.json`** — Minimal 4 m × 3 m rectangular room fixture.
+
+## Optional Local AI (Gemini Free Tier)
+
+Live AI providers run strictly through the local Node backend so API keys stay off the public frontend:
+
+```bash
+GEMINI_API_KEY=... GEMINI_MODEL=gemini-3.5-flash-lite pnpm dev
+```
+
 ## Documentation
 
 Read `AGENTS.md` and `docs/PROGRESS.md` at the start of every session.

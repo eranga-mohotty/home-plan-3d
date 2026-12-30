@@ -1,5 +1,5 @@
 import { wallLength } from "@hometwin/geometry-core";
-import type { UnitSystem } from "@hometwin/shared-schemas";
+import type { Floor, UnitSystem } from "@hometwin/shared-schemas";
 import { useMemo } from "react";
 import {
   buildRoomViewData,
@@ -10,6 +10,9 @@ import {
 
 export interface HierarchyPanelProps {
   floor: PlanFloorModel;
+  floors?: readonly Floor[];
+  activeFloorId?: string;
+  onSelectFloor?: (floorId: string) => void;
   unitSystem: UnitSystem;
   selectedEntity: SelectedPlanEntity | null;
   onSelectEntity: (entity: SelectedPlanEntity | null) => void;
@@ -24,6 +27,9 @@ function getWallLabel(id: string, index: number): string {
 
 export function HierarchyPanel({
   floor,
+  floors,
+  activeFloorId,
+  onSelectFloor,
   unitSystem,
   selectedEntity,
   onSelectEntity,
@@ -39,7 +45,24 @@ export function HierarchyPanel({
   return (
     <aside className="ht-panel ht-hierarchy" aria-label="Scene hierarchy">
       <div className="ht-panel-header">
-        <h2>{floor.floor.name}</h2>
+        <div className="ht-panel-title-row">
+          <h2>{floor.floor.name}</h2>
+          {floors && floors.length > 1 && onSelectFloor && (
+            <select
+              className="ht-ws-select"
+              aria-label="Active floor"
+              value={activeFloorId ?? floor.floor.id}
+              onChange={(e) => onSelectFloor(e.target.value)}
+              style={{ height: "24px", padding: "2px 6px", fontSize: "11px", fontWeight: 600 }}
+            >
+              {floors.map((f) => (
+                <option key={f.id} value={f.id}>
+                  {f.name}
+                </option>
+              ))}
+            </select>
+          )}
+        </div>
         <p className="ht-panel-meta">
           Ceiling {formatLength(floor.floor.ceilingHeight, unitSystem)} &middot; Elev{" "}
           {formatLength(floor.floor.elevation, unitSystem)}

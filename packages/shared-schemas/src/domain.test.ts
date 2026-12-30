@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import americanFarmhouseSample from "../../../samples/american-farmhouse-extended.hometwin.json";
 import poolPatioSample from "../../../samples/pool-patio.hometwin.json";
 import rectRoomSample from "../../../samples/rect-room.hometwin.json";
 import {
@@ -67,6 +68,18 @@ describe("golden sample export envelopes", () => {
     expect(parsed.project.id).toBe("proj-pool-01");
     expect(parsed.project.location?.ianaTimezone).toBe("Asia/Colombo");
     expect(parsed.scenarios[0]?.snapshot.objects).toHaveLength(4);
+  });
+
+  it("parses american-farmhouse-extended.hometwin.json cleanly", () => {
+    const parsed = ProjectExportEnvelopeSchema.parse(americanFarmhouseSample);
+    expect(parsed.project.id).toBe("proj-farmhouse-extended-01");
+    expect(parsed.project.displayUnitSystem).toBe("imperial");
+    expect(parsed.project.location?.ianaTimezone).toBe("America/New_York");
+    expect(parsed.scenarios).toHaveLength(1);
+    expect(parsed.scenarios[0]?.snapshot.floors).toHaveLength(2);
+    expect(parsed.scenarios[0]?.snapshot.rooms).toHaveLength(17);
+    expect(parsed.scenarios[0]?.snapshot.walls).toHaveLength(30);
+    expect(parsed.scenarios[0]?.snapshot.objects).toHaveLength(19);
   });
 
   it("rejects mismatched scenario projectId and dangling base/active scenario refs", () => {

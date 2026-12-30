@@ -99,7 +99,7 @@ async function expectApiError(
 }
 
 describe("createLocalDemoApiClient", () => {
-  it("reports browser demo health and auto-seeds pool-patio and rect-room on first run", async () => {
+  it("reports browser demo health and auto-seeds farmhouse, pool-patio, and rect-room on first run", async () => {
     const storage = createMockStorage();
     const api = createLocalDemoApiClient(storage);
 
@@ -110,7 +110,19 @@ describe("createLocalDemoApiClient", () => {
     expect(Date.parse(health.timestamp)).not.toBeNaN();
 
     const projects = await api.listProjects();
-    expect(projects.map((p) => p.id)).toEqual(["proj-pool-01", "proj-rect-01"]);
+    expect(projects.map((p) => p.id)).toEqual([
+      "proj-farmhouse-extended-01",
+      "proj-pool-01",
+      "proj-rect-01",
+    ]);
+
+    const farmhouseScenarios = await api.listScenarios("proj-farmhouse-extended-01");
+    expect(farmhouseScenarios).toHaveLength(1);
+    expect(farmhouseScenarios[0]?.id).toBe("scen-farmhouse-base-01");
+    expect(farmhouseScenarios[0]?.snapshot.floors).toHaveLength(2);
+    expect(farmhouseScenarios[0]?.snapshot.rooms).toHaveLength(17);
+    expect(farmhouseScenarios[0]?.snapshot.walls).toHaveLength(30);
+    expect(farmhouseScenarios[0]?.snapshot.objects).toHaveLength(19);
 
     const poolScenarios = await api.listScenarios("proj-pool-01");
     expect(poolScenarios).toHaveLength(1);
@@ -120,7 +132,11 @@ describe("createLocalDemoApiClient", () => {
     // Persists across fresh client instances pointing at the same storage.
     const reloaded = createLocalDemoApiClient(storage);
     const reloadedProjects = await reloaded.listProjects();
-    expect(reloadedProjects.map((p) => p.id)).toEqual(["proj-pool-01", "proj-rect-01"]);
+    expect(reloadedProjects.map((p) => p.id)).toEqual([
+      "proj-farmhouse-extended-01",
+      "proj-pool-01",
+      "proj-rect-01",
+    ]);
   });
 
   it("handles projects CRUD and does not re-seed after all projects are deleted", async () => {
@@ -376,6 +392,30 @@ describe("createLocalDemoApiClient", () => {
     const rectPergola = rectDraft.snapshot.objects.find((o) => o.geometryType === "pergola_frame");
     expect(rectPergola).toBeDefined();
     expect(rectCollisionEntry?.result.warnings.every((w) => !w.includes(rectPergola?.id ?? ""))).toBe(true);
+
+    const fhResponse = await api.sendAssistantChat("proj-farmhouse-extended-01", {
+      message: "Propose a patio pergola",
+      provider: "fake",
+    });
+    expect(fhResponse.createdDraftScenarioId).not.toBeNull();
+    const fhCollisionEntry = fhResponse.toolCallLog.find((entry) => entry.toolName === "check_collisions");
+    const fhBase = await api.getScenario("proj-farmhouse-extended-01", "scen-farmhouse-base-01");
+    const fhFloor1 = fhBase.snapshot.floors[0];
+    expect(fhFloor1?.id).toBe("floor-1");
+    const fhBaseFloorObjects = fhBase.snapshot.objects.filter((o) => o.floorId === "floor-1");
+    const fhBaseFloorWalls = fhBase.snapshot.walls.filter((w) => w.floorId === "floor-1");
+    const fhBaseCollisions = fhFloor1
+      ? checkObjectCollisions(fhBaseFloorObjects, fhBaseFloorWalls, fhFloor1.elevation)
+      : { solidCollisions: [], clearanceViolations: [] };
+    expect(fhCollisionEntry?.result.data).toMatchObject({
+      solidCollisionCount: fhBaseCollisions.solidCollisions.length,
+      clearanceViolationCount: fhBaseCollisions.clearanceViolations.length,
+    });
+    const fhDraft = await api.getScenario("proj-farmhouse-extended-01", fhResponse.createdDraftScenarioId ?? "");
+    const fhPergola = fhDraft.snapshot.objects.find((o) => o.geometryType === "pergola_frame");
+    expect(fhPergola).toBeDefined();
+    expect(fhPergola?.floorId).toBe("floor-1");
+    expect(fhCollisionEntry?.result.warnings.every((w) => !w.includes(fhPergola?.id ?? ""))).toBe(true);
   });
 
   it("round-trips export and import while remapping all IDs cleanly", async () => {
@@ -426,7 +466,11 @@ describe("createLocalDemoApiClient", () => {
     try {
       const api = createLocalDemoApiClient();
       const projects = await api.listProjects();
-      expect(projects.map((p) => p.id)).toEqual(["proj-pool-01", "proj-rect-01"]);
+      expect(projects.map((p) => p.id)).toEqual([
+        "proj-farmhouse-extended-01",
+        "proj-pool-01",
+        "proj-rect-01",
+      ]);
       const created = await api.createProject({ name: "Memory Only" });
       expect((await api.getProject(created.id)).name).toBe("Memory Only");
     } finally {
