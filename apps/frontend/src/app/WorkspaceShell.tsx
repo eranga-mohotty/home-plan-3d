@@ -88,6 +88,7 @@ import {
   updateScenario,
   uploadFloorPlan,
 } from "../shared/api";
+import { createLocalDemoApiClient } from "../shared/localDemoApi";
 import { type AutosaveStatus, useAutosave } from "../shared/useAutosave";
 import {
   addOpeningToWall,
@@ -156,29 +157,33 @@ export interface WorkspaceShellProps {
   apiClient?: WorkspaceApiClient;
 }
 
-const DEFAULT_API_CLIENT: WorkspaceApiClient = {
-  getHealth,
-  listProjects,
-  getProject,
-  createProject,
-  updateProject,
-  exportProject,
-  importProject,
-  listScenarios,
-  updateScenario,
-  createScenarioDraft,
-  applyScenarioOperation,
-  getScenarioDiff,
-  approveScenario,
-  discardScenario,
-  getFloorPlanFileUrl,
-  listFloorPlans,
-  uploadFloorPlan,
-  calibrateFloorPlan,
-  extractFloorPlanCandidates,
-  deleteFloorPlan,
-  sendAssistantChat,
-};
+const IS_STATIC_DEMO = import.meta.env.VITE_STATIC_DEMO === "true";
+
+const DEFAULT_API_CLIENT: WorkspaceApiClient = IS_STATIC_DEMO
+  ? createLocalDemoApiClient()
+  : {
+      getHealth,
+      listProjects,
+      getProject,
+      createProject,
+      updateProject,
+      exportProject,
+      importProject,
+      listScenarios,
+      updateScenario,
+      createScenarioDraft,
+      applyScenarioOperation,
+      getScenarioDiff,
+      approveScenario,
+      discardScenario,
+      getFloorPlanFileUrl,
+      listFloorPlans,
+      uploadFloorPlan,
+      calibrateFloorPlan,
+      extractFloorPlanCandidates,
+      deleteFloorPlan,
+      sendAssistantChat,
+    };
 
 const AUTOSAVE_DELAY_MS = 400;
 const INITIAL_SUN_STUDY_MINUTES = 720;
@@ -1330,7 +1335,13 @@ export function WorkspaceShell({ apiClient }: WorkspaceShellProps) {
   };
 
   const healthLabel =
-    health === "online" ? "API Online" : health === "offline" ? "API Offline" : "API Checking";
+    health === "online"
+      ? IS_STATIC_DEMO
+        ? "Browser Demo"
+        : "API Online"
+      : health === "offline"
+        ? "API Offline"
+        : "API Checking";
   const unitSystem: UnitSystem = workspace?.project.displayUnitSystem ?? "metric";
 
   return (

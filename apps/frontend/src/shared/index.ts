@@ -20,6 +20,7 @@ export type {
   ProjectSummary,
   UpdateProjectInput,
 } from "./api";
+export { createLocalDemoApiClient } from "./localDemoApi";
 export { useAutosave } from "./useAutosave";
 export type {
   AutosaveStatus,
