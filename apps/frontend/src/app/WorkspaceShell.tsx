@@ -2,11 +2,14 @@ import {
   ProjectExportEnvelopeSchema,
   type FloorPlanReference,
   type MeasurementSourceType,
+  type ModelSnapshot,
   type Opening,
   type PixelPoint,
   type Point2D,
   type Project,
   type RoomArea,
+  type ScenarioDiff,
+  type ScenarioOperation,
   type SceneObject,
   type UnitSystem,
   type Wall,
@@ -31,17 +34,41 @@ import {
   worldPointToAssetPixel,
 } from "../features/floorplan";
 import {
+  canRedoHistory,
+  canUndoHistory,
+  computeGhostObjects,
+  computeLocalScenarioDiff,
+  computeScenarioCollisions,
+  createEmptyHistory,
+  deriveFloorOperations,
+  executeOperationBatch,
+  getComparisonBaseScenario,
+  isScenarioReadOnly,
+  peekRedoLabel,
+  peekUndoLabel,
+  redoHistory,
+  ScenarioBar,
+  ScenarioDiffDrawer,
+  type ScenarioHistoryState,
+  undoHistory,
+} from "../features/scenarios";
+import {
   type ApiClient,
+  applyScenarioOperation,
+  approveScenario,
   type CalibrateFloorPlanInput,
   calibrateFloorPlan,
   createProject,
+  createScenarioDraft,
   deleteFloorPlan,
+  discardScenario,
   exportProject,
   extractFloorPlanCandidates,
   type FloorPlanExtractionResult,
   getFloorPlanFileUrl,
   getHealth,
   getProject,
+  getScenarioDiff,
   importProject,
   listFloorPlans,
   listProjects,
@@ -83,6 +110,11 @@ export type WorkspaceApiClient = Pick<
   | "importProject"
   | "listScenarios"
   | "updateScenario"
+  | "createScenarioDraft"
+  | "applyScenarioOperation"
+  | "getScenarioDiff"
+  | "approveScenario"
+  | "discardScenario"
   | "getFloorPlanFileUrl"
   | "listFloorPlans"
   | "uploadFloorPlan"
@@ -105,6 +137,11 @@ const DEFAULT_API_CLIENT: WorkspaceApiClient = {
   importProject,
   listScenarios,
   updateScenario,
+  createScenarioDraft,
+  applyScenarioOperation,
+  getScenarioDiff,
+  approveScenario,
+  discardScenario,
   getFloorPlanFileUrl,
   listFloorPlans,
   uploadFloorPlan,
@@ -139,11 +176,36 @@ function parseSampleEnvelope(key: SampleKey) {
 function combineSaveStatus(
   projectStatus: AutosaveStatus,
   scenarioStatus: AutosaveStatus,
+  draftSyncStatus: AutosaveStatus,
 ): "saved" | "dirty" | "saving" | "error" {
-  if (projectStatus === "error" || scenarioStatus === "error") return "error";
-  if (projectStatus === "saving" || scenarioStatus === "saving") return "saving";
-  if (projectStatus === "dirty" || scenarioStatus === "dirty") return "dirty";
+  if (projectStatus === "error" || scenarioStatus === "error" || draftSyncStatus === "error") return "error";
+  if (projectStatus === "saving" || scenarioStatus === "saving" || draftSyncStatus === "saving") return "saving";
+  if (projectStatus === "dirty" || scenarioStatus === "dirty" || draftSyncStatus === "dirty") return "dirty";
   return "saved";
+}
+
+function withScenarioSnapshot(
+  current: ProjectWorkspace,
+  scenarioId: string,
+  snapshot: ModelSnapshot,
+): ProjectWorkspace {
+  const updatedAt = new Date().toISOString();
+  return {
+    project: { ...current.project, updatedAt },
+    scenarios: current.scenarios.map((s) =>
+      s.id === scenarioId ? { ...s, snapshot, updatedAt } : s,
+    ),
+  };
+}
+
+function isEntityInSnapshot(
+  snapshot: ModelSnapshot,
+  entity: SelectedPlanEntity | null,
+): boolean {
+  if (!entity) return true;
+  if (entity.kind === "wall") return snapshot.walls.some((w) => w.id === entity.id);
+  if (entity.kind === "room") return snapshot.rooms.some((r) => r.id === entity.id);
+  return snapshot.objects.some((o) => o.id === entity.id);
 }
 
 function triggerJsonDownload(fileName: string, data: unknown): void {
@@ -183,7 +245,40 @@ export function WorkspaceShell({ apiClient }: WorkspaceShellProps) {
   const [floorPlanError, setFloorPlanError] = useState<string | null>(null);
   const [extractionResult, setExtractionResult] = useState<FloorPlanExtractionResult | null>(null);
 
+  const [historyByScenario, setHistoryByScenario] = useState<Record<string, ScenarioHistoryState>>({});
+  const [diffOpen, setDiffOpen] = useState(false);
+  const [showGhostOverlay, setShowGhostOverlay] = useState(true);
+  const [serverDiff, setServerDiff] = useState<ScenarioDiff | null>(null);
+  const [diffLoading, setDiffLoading] = useState(false);
+  const [diffError, setDiffError] = useState<string | null>(null);
+  const [scenarioBusy, setScenarioBusy] = useState(false);
+  const [scenarioError, setScenarioError] = useState<string | null>(null);
+  const [draftSyncStatus, setDraftSyncStatus] = useState<AutosaveStatus>("idle");
+  const [draftSyncError, setDraftSyncError] = useState<string | null>(null);
+
   const activeRequestRef = useRef(0);
+  const draftOpsQueueRef = useRef<Promise<void>>(Promise.resolve());
+  const draftOpsPendingCountRef = useRef(0);
+  const draftSyncFailedRef = useRef(false);
+  const diffRequestSeqRef = useRef(0);
+
+  const resetScenarioUi = useCallback((clearHistory = true) => {
+    diffRequestSeqRef.current += 1;
+    setDiffOpen(false);
+    setShowGhostOverlay(true);
+    setServerDiff(null);
+    setDiffLoading(false);
+    setDiffError(null);
+    setScenarioError(null);
+    setDraftSyncStatus("idle");
+    setDraftSyncError(null);
+    draftSyncFailedRef.current = false;
+    draftOpsPendingCountRef.current = 0;
+    draftOpsQueueRef.current = Promise.resolve();
+    if (clearHistory) {
+      setHistoryByScenario({});
+    }
+  }, []);
 
   const resetFloorPlanUi = useCallback((nextAssets: FloorPlanReference[] = []) => {
     setFloorPlans(nextAssets);
@@ -288,6 +383,38 @@ export function WorkspaceShell({ apiClient }: WorkspaceShellProps) {
     }
   }, [activeScenario, workspace]);
 
+  const isDraftScenario = activeScenario?.status === "draft";
+  const isArchivedScenario = activeScenario ? isScenarioReadOnly(activeScenario.status) : false;
+  const isReadOnlyScenario = activeScenario
+    ? isArchivedScenario || activeScenario.status === "approved"
+    : false;
+  const comparisonBaseScenario = useMemo(
+    () => (workspace && activeScenario ? getComparisonBaseScenario(workspace.scenarios, activeScenario) : null),
+    [activeScenario, workspace],
+  );
+  const activeHistory = useMemo(
+    () => (activeScenario ? (historyByScenario[activeScenario.id] ?? createEmptyHistory()) : createEmptyHistory()),
+    [activeScenario, historyByScenario],
+  );
+  const collisionSummary = useMemo(
+    () =>
+      activeScenario && activeFloor
+        ? computeScenarioCollisions(activeScenario.snapshot, activeFloor.floor.id)
+        : { solidCollisions: [], clearanceViolations: [], totalIssues: 0, hasError: false, checkError: null },
+    [activeFloor, activeScenario],
+  );
+  const ghostObjects = useMemo(() => {
+    if (!isDraftScenario || !showGhostOverlay || !comparisonBaseScenario || !activeScenario || !activeFloor) {
+      return undefined;
+    }
+    return computeGhostObjects(comparisonBaseScenario.snapshot, activeScenario.snapshot, activeFloor.floor.id);
+  }, [activeFloor, activeScenario, comparisonBaseScenario, isDraftScenario, showGhostOverlay]);
+  const localDiff = useMemo(() => {
+    if (!isDraftScenario || !comparisonBaseScenario || !activeScenario) return null;
+    return computeLocalScenarioDiff(comparisonBaseScenario.snapshot, activeScenario.snapshot);
+  }, [activeScenario, comparisonBaseScenario, isDraftScenario]);
+  const displayedDiff = serverDiff ?? localDiff;
+
   const projectMeta = useMemo(
     () =>
       workspace
@@ -315,7 +442,7 @@ export function WorkspaceShell({ apiClient }: WorkspaceShellProps) {
   const scenarioAutosave = useAutosave({
     value: activeScenario?.snapshot ?? null,
     delayMs: AUTOSAVE_DELAY_MS,
-    enabled: workspace !== null && activeScenario !== null,
+    enabled: workspace !== null && activeScenario !== null && activeScenario.status === "base",
     resetKey: workspace && activeScenario ? `${workspace.project.id}:${activeScenario.id}` : "none",
     onSave: async (snapshot, signal) => {
       if (!workspace || !activeScenario || !snapshot) return;
@@ -323,12 +450,117 @@ export function WorkspaceShell({ apiClient }: WorkspaceShellProps) {
     },
   });
 
-  const saveAllNow = useCallback(async () => {
-    await Promise.all([projectAutosave.saveNow(), scenarioAutosave.saveNow()]);
-  }, [projectAutosave, scenarioAutosave]);
+  const enqueueDraftSync = useCallback(
+    (
+      projectId: string,
+      scenarioId: string,
+      ops: readonly ScenarioOperation[],
+      fallbackSnapshot?: ModelSnapshot,
+    ) => {
+      draftOpsPendingCountRef.current += 1;
+      draftSyncFailedRef.current = false;
+      setDraftSyncStatus("saving");
+      setDraftSyncError(null);
+      const task = draftOpsQueueRef.current
+        .catch(() => undefined)
+        .then(async () => {
+          if (ops.length > 0) {
+            for (const op of ops) {
+              await api.applyScenarioOperation(projectId, scenarioId, op);
+            }
+          } else if (fallbackSnapshot) {
+            await api.updateScenario(projectId, scenarioId, { snapshot: fallbackSnapshot });
+          }
+        })
+        .then(() => {
+          draftOpsPendingCountRef.current = Math.max(0, draftOpsPendingCountRef.current - 1);
+          if (draftOpsPendingCountRef.current === 0) {
+            setDraftSyncStatus("saved");
+          }
+        })
+        .catch((error: unknown) => {
+          draftOpsPendingCountRef.current = Math.max(0, draftOpsPendingCountRef.current - 1);
+          const message = error instanceof Error ? error.message : "Failed to save draft changes.";
+          draftSyncFailedRef.current = true;
+          setDraftSyncStatus("error");
+          setDraftSyncError(message);
+          setScenarioError(message);
+        });
+      draftOpsQueueRef.current = task;
+    },
+    [api],
+  );
 
-  const combinedSave = combineSaveStatus(projectAutosave.status, scenarioAutosave.status);
-  const saveError = projectAutosave.errorMessage ?? scenarioAutosave.errorMessage;
+  const refreshServerDiff = useCallback(
+    async (projectId: string, scenarioId: string) => {
+      const seq = ++diffRequestSeqRef.current;
+      setDiffLoading(true);
+      setDiffError(null);
+      try {
+        await draftOpsQueueRef.current.catch(() => undefined);
+        if (seq !== diffRequestSeqRef.current) return;
+        const fetched = await api.getScenarioDiff(projectId, scenarioId);
+        if (seq !== diffRequestSeqRef.current) return;
+        setServerDiff(fetched);
+      } catch (error) {
+        if (seq !== diffRequestSeqRef.current) return;
+        setDiffError(error instanceof Error ? error.message : "Failed to load scenario diff.");
+      } finally {
+        if (seq === diffRequestSeqRef.current) {
+          setDiffLoading(false);
+        }
+      }
+    },
+    [api],
+  );
+
+  const currentProjectId = workspace?.project.id ?? null;
+  const currentScenarioId = activeScenario?.id ?? null;
+  const currentScenarioStatus = activeScenario?.status ?? null;
+  const currentScenarioSnapshot = activeScenario?.snapshot ?? null;
+
+  useEffect(() => {
+    if (!diffOpen || !currentProjectId || !currentScenarioId || currentScenarioStatus !== "draft" || !currentScenarioSnapshot) {
+      return;
+    }
+    setServerDiff(null);
+    void refreshServerDiff(currentProjectId, currentScenarioId);
+  }, [diffOpen, currentProjectId, currentScenarioId, currentScenarioStatus, currentScenarioSnapshot, refreshServerDiff]);
+
+  const saveAllNow = useCallback(async () => {
+    const tasks: Promise<void>[] = [projectAutosave.saveNow()];
+    if (activeScenario?.status === "base") {
+      tasks.push(scenarioAutosave.saveNow());
+    } else if (activeScenario?.status === "draft") {
+      tasks.push(draftOpsQueueRef.current);
+      if (draftSyncFailedRef.current && workspace) {
+        const targetProjectId = workspace.project.id;
+        const targetScenarioId = activeScenario.id;
+        const latestSnapshot = activeScenario.snapshot;
+        tasks.push(
+          api
+            .updateScenario(targetProjectId, targetScenarioId, { snapshot: latestSnapshot })
+            .then(() => {
+              draftSyncFailedRef.current = false;
+              setDraftSyncStatus("saved");
+              setDraftSyncError(null);
+              setScenarioError(null);
+            })
+            .catch((error: unknown) => {
+              const msg = error instanceof Error ? error.message : "Failed to save draft changes.";
+              draftSyncFailedRef.current = true;
+              setDraftSyncStatus("error");
+              setDraftSyncError(msg);
+              setScenarioError(msg);
+            }),
+        );
+      }
+    }
+    await Promise.all(tasks);
+  }, [activeScenario, api, projectAutosave, scenarioAutosave, workspace]);
+
+  const combinedSave = combineSaveStatus(projectAutosave.status, scenarioAutosave.status, draftSyncStatus);
+  const saveError = projectAutosave.errorMessage ?? scenarioAutosave.errorMessage ?? draftSyncError;
   const saveLabel =
     combinedSave === "error"
       ? "Save failed"
@@ -348,6 +580,7 @@ export function WorkspaceShell({ apiClient }: WorkspaceShellProps) {
       if (requestSeq !== activeRequestRef.current) return;
       setWorkspace(loaded);
       setSelectedEntity(null);
+      resetScenarioUi(true);
       await refreshFloorPlans(loaded.project.id, requestSeq);
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : "Failed to switch project.");
@@ -375,6 +608,7 @@ export function WorkspaceShell({ apiClient }: WorkspaceShellProps) {
       setProjects((prev) => [toSummary(created), ...prev.filter((p) => p.id !== created.id)]);
       setWorkspace({ project: created, scenarios });
       setSelectedEntity(null);
+      resetScenarioUi(true);
       resetFloorPlanUi([]);
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : "Failed to create project.");
@@ -399,6 +633,7 @@ export function WorkspaceShell({ apiClient }: WorkspaceShellProps) {
       setProjects((prev) => [toSummary(imported.project), ...prev.filter((p) => p.id !== imported.project.id)]);
       setWorkspace({ project: imported.project, scenarios: imported.scenarios });
       setSelectedEntity(null);
+      resetScenarioUi(true);
       await refreshFloorPlans(imported.project.id, requestSeq);
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : "Failed to import sample project.");
@@ -412,7 +647,7 @@ export function WorkspaceShell({ apiClient }: WorkspaceShellProps) {
     setBusy(true);
     setErrorMessage(null);
     try {
-      if (combinedSave === "dirty" || combinedSave === "error") {
+      if (combinedSave === "dirty" || combinedSave === "saving" || combinedSave === "error") {
         await saveAllNow();
       }
       const envelope = await api.exportProject(workspace.project.id);
@@ -433,13 +668,42 @@ export function WorkspaceShell({ apiClient }: WorkspaceShellProps) {
     setProjects((prev) => prev.map((p) => (p.id === nextProject.id ? toSummary(nextProject) : p)));
   };
 
+  const commitFloorChange = useCallback(
+    (nextFloor: PlanFloorModel, label?: string) => {
+      if (!workspace || !activeScenario || !activeFloor || isReadOnlyScenario) return;
+      const ops = deriveFloorOperations(activeFloor, nextFloor);
+      if (ops.length > 0) {
+        try {
+          const step = executeOperationBatch(activeScenario.snapshot, activeHistory, ops, label);
+          setHistoryByScenario((prev) => ({ ...prev, [activeScenario.id]: step.history }));
+          setWorkspace(withScenarioSnapshot(workspace, activeScenario.id, step.snapshot));
+          if (isDraftScenario) {
+            enqueueDraftSync(workspace.project.id, activeScenario.id, step.entry.forward);
+          }
+          return;
+        } catch (error) {
+          setScenarioError(error instanceof Error ? error.message : "Failed to apply scenario edit.");
+          return;
+        }
+      }
+      const updated = replacePlanFloor(workspace, nextFloor);
+      setWorkspace(updated);
+      if (isDraftScenario) {
+        const nextScenario = updated.scenarios.find((s) => s.id === activeScenario.id);
+        if (nextScenario) {
+          enqueueDraftSync(workspace.project.id, activeScenario.id, [], nextScenario.snapshot);
+        }
+      }
+    },
+    [activeFloor, activeHistory, activeScenario, enqueueDraftSync, isDraftScenario, isReadOnlyScenario, workspace],
+  );
+
   const handleChangeFloor = (nextFloor: PlanFloorModel) => {
-    if (!workspace) return;
-    setWorkspace(replacePlanFloor(workspace, nextFloor));
+    commitFloorChange(nextFloor);
   };
 
   const handleAddFourWallRoom = () => {
-    if (!workspace || !activeFloor) return;
+    if (!workspace || !activeFloor || isReadOnlyScenario) return;
     const offsetX =
       activeFloor.walls.length > 0 ? Math.ceil((computePlanBounds(activeFloor, 0).maxX + 1.5) * 2) / 2 : 0;
     const nowIso = new Date().toISOString();
@@ -467,18 +731,19 @@ export function WorkspaceShell({ apiClient }: WorkspaceShellProps) {
       ],
       measurement: { sourceType: "assumed", verifiedByUser: false, updatedAt: nowIso },
     };
-    setWorkspace(
-      replacePlanFloor(workspace, {
+    commitFloorChange(
+      {
         ...activeFloor,
         rooms: [...activeFloor.rooms, room],
         walls: [...activeFloor.walls, ...walls],
-      }),
+      },
+      `Add 4-wall room "${room.name}"`,
     );
     setSelectedEntity({ kind: "room", id: roomId });
   };
 
   const handleAddObject = () => {
-    if (!workspace || !activeFloor) return;
+    if (!workspace || !activeFloor || isReadOnlyScenario) return;
     const roomViews = buildRoomViewData(activeFloor.rooms, workspace.project.displayUnitSystem);
     const center = roomViews[0]?.centroid ?? { x: 2, z: 1.5 };
     const newObject: SceneObject = {
@@ -493,26 +758,33 @@ export function WorkspaceShell({ apiClient }: WorkspaceShellProps) {
       dimensions: { width: 1.2, height: 0.75, depth: 0.6 },
       castsShadow: true,
       colorHex: "#64748b",
-      status: "existing",
+      status: isDraftScenario ? "proposed" : "existing",
       measurement: { sourceType: "assumed", verifiedByUser: false, updatedAt: new Date().toISOString() },
     };
-    setWorkspace(addSceneObject(workspace, newObject));
+    const nextWorkspace = addSceneObject(workspace, newObject);
+    const nextFloor = extractPlanFloor(nextWorkspace, activeFloor.floor.id);
+    commitFloorChange(nextFloor, `Add object "${newObject.name}"`);
     setSelectedEntity({ kind: "object", id: newObject.id });
   };
 
   const handleAddOpening = (wallId: string, opening: Opening) => {
-    if (!workspace) return;
-    setWorkspace(addOpeningToWall(workspace, wallId, opening));
+    if (!workspace || !activeFloor || isReadOnlyScenario) return;
+    const validatedWorkspace = addOpeningToWall(workspace, wallId, opening);
+    const nextFloor = extractPlanFloor(validatedWorkspace, activeFloor.floor.id);
+    commitFloorChange(nextFloor, `Add ${opening.type} opening`);
   };
 
   const handleDeleteOpening = (wallId: string, openingId: string) => {
-    if (!activeFloor) return;
-    handleChangeFloor({
-      ...activeFloor,
-      walls: activeFloor.walls.map((w) =>
-        w.id === wallId ? { ...w, openings: w.openings.filter((o) => o.id !== openingId) } : w,
-      ),
-    });
+    if (!activeFloor || isReadOnlyScenario) return;
+    commitFloorChange(
+      {
+        ...activeFloor,
+        walls: activeFloor.walls.map((w) =>
+          w.id === wallId ? { ...w, openings: w.openings.filter((o) => o.id !== openingId) } : w,
+        ),
+      },
+      "Delete opening",
+    );
   };
 
   const handleUpdateProvenance = (
@@ -520,8 +792,152 @@ export function WorkspaceShell({ apiClient }: WorkspaceShellProps) {
     sourceType: MeasurementSourceType,
     verifiedByUser: boolean,
   ) => {
-    if (!workspace) return;
-    setWorkspace(updateEntityProvenance(workspace, entity, sourceType, { verifiedByUser }));
+    if (!workspace || !activeFloor || isReadOnlyScenario) return;
+    const updatedWorkspace = updateEntityProvenance(workspace, entity, sourceType, { verifiedByUser });
+    const nextFloor = extractPlanFloor(updatedWorkspace, activeFloor.floor.id);
+    commitFloorChange(nextFloor, "Update provenance");
+  };
+
+  const handleUndo = () => {
+    if (!workspace || !activeScenario || isReadOnlyScenario) return;
+    const step = undoHistory(activeScenario.snapshot, activeHistory);
+    if (!step) return;
+    setHistoryByScenario((prev) => ({ ...prev, [activeScenario.id]: step.history }));
+    setWorkspace(withScenarioSnapshot(workspace, activeScenario.id, step.snapshot));
+    if (!isEntityInSnapshot(step.snapshot, selectedEntity)) {
+      setSelectedEntity(null);
+    }
+    if (isDraftScenario) {
+      enqueueDraftSync(workspace.project.id, activeScenario.id, step.entry.inverse);
+    }
+  };
+
+  const handleRedo = () => {
+    if (!workspace || !activeScenario || isReadOnlyScenario) return;
+    const step = redoHistory(activeScenario.snapshot, activeHistory);
+    if (!step) return;
+    setHistoryByScenario((prev) => ({ ...prev, [activeScenario.id]: step.history }));
+    setWorkspace(withScenarioSnapshot(workspace, activeScenario.id, step.snapshot));
+    if (!isEntityInSnapshot(step.snapshot, selectedEntity)) {
+      setSelectedEntity(null);
+    }
+    if (isDraftScenario) {
+      enqueueDraftSync(workspace.project.id, activeScenario.id, step.entry.forward);
+    }
+  };
+
+  const handleSelectScenario = async (scenarioId: string) => {
+    if (!workspace || !activeScenario || scenarioId === activeScenario.id) return;
+    const target = workspace.scenarios.find((s) => s.id === scenarioId);
+    if (!target) return;
+    setScenarioBusy(true);
+    setScenarioError(null);
+    try {
+      if (activeScenario.status === "base") {
+        await scenarioAutosave.saveNow();
+      } else if (activeScenario.status === "draft") {
+        await draftOpsQueueRef.current.catch(() => undefined);
+      }
+      setWorkspace((prev) =>
+        prev ? { ...prev, project: { ...prev.project, activeScenarioId: scenarioId } } : prev,
+      );
+      setSelectedEntity(null);
+      resetScenarioUi(false);
+    } catch (error) {
+      setScenarioError(error instanceof Error ? error.message : "Failed to switch scenario.");
+    } finally {
+      setScenarioBusy(false);
+    }
+  };
+
+  const handleCreateDraft = async (name: string) => {
+    if (!workspace || !activeScenario) return;
+    setScenarioBusy(true);
+    setScenarioError(null);
+    try {
+      if (activeScenario.status === "base") {
+        await scenarioAutosave.saveNow();
+      } else if (activeScenario.status === "draft") {
+        await draftOpsQueueRef.current.catch(() => undefined);
+      }
+      const baselineFallback = workspace.scenarios.find((s) => s.status === "base" || s.status === "approved");
+      const baseScenarioId =
+        activeScenario.status === "base" || activeScenario.status === "approved"
+          ? activeScenario.id
+          : activeScenario.status === "draft"
+            ? (activeScenario.baseScenarioId ?? baselineFallback?.id)
+            : baselineFallback?.id;
+      const draft = await api.createScenarioDraft(workspace.project.id, {
+        name,
+        ...(baseScenarioId ? { baseScenarioId } : {}),
+      });
+      setWorkspace((prev) =>
+        prev
+          ? {
+              project: { ...prev.project, activeScenarioId: draft.id },
+              scenarios: [...prev.scenarios.filter((s) => s.id !== draft.id), draft],
+            }
+          : prev,
+      );
+      setHistoryByScenario((prev) => ({ ...prev, [draft.id]: createEmptyHistory() }));
+      setSelectedEntity(null);
+      resetScenarioUi(false);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Failed to create draft scenario.";
+      setScenarioError(message);
+      throw error;
+    } finally {
+      setScenarioBusy(false);
+    }
+  };
+
+  const handleToggleDiff = () => {
+    setDiffOpen((prev) => !prev);
+  };
+
+  const handleApproveDraft = async () => {
+    if (!workspace || !activeScenario || activeScenario.status !== "draft") return;
+    setScenarioBusy(true);
+    setScenarioError(null);
+    try {
+      await draftOpsQueueRef.current.catch(() => undefined);
+      if (draftSyncFailedRef.current) {
+        throw new Error("Resolve draft save errors before approving.");
+      }
+      await api.approveScenario(workspace.project.id, activeScenario.id);
+      const loaded = await loadProjectById(workspace.project.id);
+      setWorkspace(loaded);
+      setSelectedEntity(null);
+      setHistoryByScenario((prev) =>
+        Object.fromEntries(Object.entries(prev).filter(([id]) => id !== activeScenario.id)),
+      );
+      resetScenarioUi(false);
+    } catch (error) {
+      setScenarioError(error instanceof Error ? error.message : "Failed to approve draft scenario.");
+    } finally {
+      setScenarioBusy(false);
+    }
+  };
+
+  const handleDiscardDraft = async () => {
+    if (!workspace || !activeScenario || activeScenario.status !== "draft") return;
+    setScenarioBusy(true);
+    setScenarioError(null);
+    try {
+      await draftOpsQueueRef.current.catch(() => undefined);
+      await api.discardScenario(workspace.project.id, activeScenario.id);
+      const loaded = await loadProjectById(workspace.project.id);
+      setWorkspace(loaded);
+      setSelectedEntity(null);
+      setHistoryByScenario((prev) =>
+        Object.fromEntries(Object.entries(prev).filter(([id]) => id !== activeScenario.id)),
+      );
+      resetScenarioUi(false);
+    } catch (error) {
+      setScenarioError(error instanceof Error ? error.message : "Failed to discard draft scenario.");
+    } finally {
+      setScenarioBusy(false);
+    }
   };
 
   const activeFloorPlan = useMemo(
@@ -845,7 +1261,28 @@ export function WorkspaceShell({ apiClient }: WorkspaceShellProps) {
           </div>
         </main>
       ) : (
-        <div className="ht-ws-body">
+        <>
+          <ScenarioBar
+            scenarios={workspace.scenarios}
+            activeScenario={activeScenario}
+            collisionSummary={collisionSummary}
+            canUndo={canUndoHistory(activeHistory) && !isReadOnlyScenario}
+            canRedo={canRedoHistory(activeHistory) && !isReadOnlyScenario}
+            undoLabel={peekUndoLabel(activeHistory)}
+            redoLabel={peekRedoLabel(activeHistory)}
+            busy={busy || scenarioBusy}
+            errorMessage={scenarioError}
+            diffOpen={diffOpen}
+            onSelectScenario={handleSelectScenario}
+            onCreateDraft={handleCreateDraft}
+            onUndo={handleUndo}
+            onRedo={handleRedo}
+            onToggleDiff={handleToggleDiff}
+            onApproveDraft={handleApproveDraft}
+            onDiscardDraft={handleDiscardDraft}
+            onClearError={() => setScenarioError(null)}
+          />
+          <div className="ht-ws-body">
           <div className="ht-panel ht-hierarchy">
             <div
               style={{
@@ -890,6 +1327,7 @@ export function WorkspaceShell({ apiClient }: WorkspaceShellProps) {
                 onSelectEntity={setSelectedEntity}
                 onAddFourWallRoom={handleAddFourWallRoom}
                 onAddObject={handleAddObject}
+                readOnly={isReadOnlyScenario}
               />
             ) : (
               <aside className="ht-panel" aria-label="Floor plan manager" style={{ flex: 1 }}>
@@ -937,6 +1375,8 @@ export function WorkspaceShell({ apiClient }: WorkspaceShellProps) {
                   onPickWorldPoint={handlePickWorldPoint}
                   northAngleDegrees={workspace.project.northAngleDegrees}
                   onChangeNorthAngle={(deg) => updateProjectFields({ northAngleDegrees: deg })}
+                  ghostObjects={ghostObjects}
+                  readOnly={isReadOnlyScenario}
                   backgroundOverlay={
                     visibleOverlayAsset ? (
                       <FloorPlanOverlay
@@ -961,6 +1401,7 @@ export function WorkspaceShell({ apiClient }: WorkspaceShellProps) {
                   floor={activeFloor}
                   selectedEntity={selectedEntity}
                   onSelectEntity={setSelectedEntity}
+                  ghostObjects={ghostObjects}
                 />
               </div>
             )}
@@ -1021,8 +1462,26 @@ export function WorkspaceShell({ apiClient }: WorkspaceShellProps) {
               setSelectedEntity(null);
             }}
             onUpdateProvenance={handleUpdateProvenance}
+            readOnly={isReadOnlyScenario}
           />
-        </div>
+          </div>
+          <ScenarioDiffDrawer
+            open={diffOpen}
+            scenario={activeScenario}
+            baseScenarioName={comparisonBaseScenario?.name ?? null}
+            diff={displayedDiff}
+            loading={diffLoading}
+            errorMessage={diffError}
+            collisionSummary={collisionSummary}
+            showGhostOverlay={showGhostOverlay}
+            unitSystem={unitSystem}
+            busy={busy || scenarioBusy}
+            onToggleGhostOverlay={setShowGhostOverlay}
+            onApproveDraft={handleApproveDraft}
+            onDiscardDraft={handleDiscardDraft}
+            onClose={() => setDiffOpen(false)}
+          />
+        </>
       )}
       {extractionResult && (
         <ExtractionReviewModal

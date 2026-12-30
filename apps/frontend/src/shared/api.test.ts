@@ -3,17 +3,22 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import rawRectRoom from "../../../../samples/rect-room.hometwin.json";
 import {
   ApiError,
+  applyScenarioOperation,
+  approveScenario,
   calibrateFloorPlan,
   createApiClient,
   createProject,
+  createScenarioDraft,
   deleteFloorPlan,
   deleteProject,
+  discardScenario,
   exportProject,
   extractFloorPlanCandidates,
   getFloorPlanFileUrl,
   getHealth,
   getProject,
   getScenario,
+  getScenarioDiff,
   importProject,
   listFloorPlans,
   listProjects,
@@ -330,6 +335,112 @@ describe("shared api client", () => {
     expect(fetchMock.mock.calls[4]?.[1]).toMatchObject({ method: "DELETE" });
 
     await expect(extractFloorPlanCandidates("proj/1", "plan-1")).rejects.toMatchObject({
+      code: "ERR_INVALID_RESPONSE",
+      status: 200,
+    });
+  });
+
+  it("handles scenario draft creation, operations, diff, approve, and discard", async () => {
+    const baseScenario = sampleScenarios[0];
+    if (!baseScenario) {
+      throw new Error("Missing sample scenario");
+    }
+    const draftScenario = {
+      ...baseScenario,
+      id: "scen-draft-1",
+      name: "Pergola Option",
+      baseScenarioId: baseScenario.id,
+      status: "draft" as const,
+    };
+    const addedObject = {
+      id: "obj-pergola-1",
+      floorId: baseScenario.snapshot.floors[0]?.id ?? "floor-ground",
+      parentAreaId: null,
+      name: "Pergola",
+      category: "pergola" as const,
+      geometryType: "pergola_frame" as const,
+      position: { x: 2, y: 0, z: 1.5 },
+      rotationDeg: 0,
+      dimensions: { width: 3, height: 2.5, depth: 2.5 },
+      castsShadow: true,
+      status: "proposed" as const,
+      measurement: {
+        sourceType: "assumed" as const,
+        verifiedByUser: false,
+        updatedAt: "2026-12-30T00:00:00.000Z",
+      },
+    };
+    const updatedDraft = {
+      ...draftScenario,
+      snapshot: {
+        ...draftScenario.snapshot,
+        objects: [addedObject],
+      },
+      operations: [{ type: "ADD_OBJECT" as const, object: addedObject }],
+    };
+    const diffPayload = {
+      added: [addedObject],
+      removed: [],
+      modified: [],
+    };
+    const approvalPayload = {
+      approvedScenarioId: draftScenario.id,
+      archivedScenarioId: baseScenario.id,
+      status: "approved" as const,
+      approvedAt: "2026-12-30T01:00:00.000Z",
+    };
+    const discardPayload = {
+      discardedScenarioId: draftScenario.id,
+      status: "archived" as const,
+      activeScenarioId: baseScenario.id,
+    };
+
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(jsonResponse(draftScenario, 201))
+      .mockResolvedValueOnce(jsonResponse(updatedDraft))
+      .mockResolvedValueOnce(jsonResponse(diffPayload))
+      .mockResolvedValueOnce(jsonResponse(approvalPayload))
+      .mockResolvedValueOnce(jsonResponse(discardPayload))
+      .mockResolvedValueOnce(jsonResponse({ discardedScenarioId: "", status: "draft" }));
+
+    const created = await createScenarioDraft("proj/1", {
+      name: "Pergola Option",
+      baseScenarioId: baseScenario.id,
+    });
+    expect(created).toEqual(draftScenario);
+    expect(fetchMock.mock.calls[0]?.[0]).toBe("/api/projects/proj%2F1/scenarios");
+    expect(fetchMock.mock.calls[0]?.[1]).toMatchObject({ method: "POST" });
+
+    const operated = await applyScenarioOperation("proj/1", "scen/draft 1", {
+      type: "ADD_OBJECT",
+      object: addedObject,
+    });
+    expect(operated).toEqual(updatedDraft);
+    expect(fetchMock.mock.calls[1]?.[0]).toBe(
+      "/api/projects/proj%2F1/scenarios/scen%2Fdraft%201/operations",
+    );
+    expect(fetchMock.mock.calls[1]?.[1]).toMatchObject({ method: "POST" });
+
+    const diff = await getScenarioDiff("proj/1", "scen-draft-1");
+    expect(diff).toEqual(diffPayload);
+    expect(fetchMock.mock.calls[2]?.[0]).toBe("/api/projects/proj%2F1/scenarios/scen-draft-1/diff");
+
+    const approved = await approveScenario("proj/1", "scen-draft-1");
+    expect(approved).toEqual(approvalPayload);
+    expect(fetchMock.mock.calls[3]?.[0]).toBe(
+      "/api/projects/proj%2F1/scenarios/scen-draft-1/approve",
+    );
+    expect(fetchMock.mock.calls[3]?.[1]).toMatchObject({ method: "POST" });
+
+    const discarded = await discardScenario("proj/1", "scen-draft-1");
+    expect(discarded).toEqual(discardPayload);
+    expect(fetchMock.mock.calls[4]?.[0]).toBe(
+      "/api/projects/proj%2F1/scenarios/scen-draft-1/discard",
+    );
+    expect(fetchMock.mock.calls[4]?.[1]).toMatchObject({ method: "POST" });
+
+    await expect(discardScenario("proj/1", "scen-draft-1")).rejects.toMatchObject({
       code: "ERR_INVALID_RESPONSE",
       status: 200,
     });

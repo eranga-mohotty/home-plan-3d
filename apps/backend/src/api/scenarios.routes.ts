@@ -1,11 +1,11 @@
-import { ScenarioSchema } from "@hometwin/shared-schemas";
+import { ScenarioOperationSchema, ScenarioSchema } from "@hometwin/shared-schemas";
 import type { FastifyPluginAsync } from "fastify";
 import type { Kysely } from "kysely";
 import {
-  ProjectRepository,
-  ScenarioRepository,
-  type HomeTwinDatabase,
-} from "../infrastructure/db/index.js";
+  ScenarioService,
+  ScenarioServiceError,
+} from "../application/ScenarioService.js";
+import type { HomeTwinDatabase } from "../infrastructure/db/index.js";
 import {
   ProjectIdParamsSchema,
   formatIssues,
@@ -21,6 +21,15 @@ const ScenarioParamsSchema = ProjectIdParamsSchema.extend({
   sid: ScenarioSchema.shape.id,
 });
 
+const CreateScenarioBodySchema = ScenarioSchema.pick({
+  name: true,
+  description: true,
+})
+  .extend({
+    baseScenarioId: ScenarioSchema.shape.id.optional(),
+  })
+  .strict();
+
 const PatchScenarioBodySchema = ScenarioSchema.pick({
   name: true,
   snapshot: true,
@@ -33,13 +42,20 @@ export const scenarioRoutes: FastifyPluginAsync<ScenarioRoutesOptions> = async (
   server,
   options,
 ) => {
-  const { db } = options;
-  const projectRepo = new ProjectRepository(db);
-  const scenarioRepo = new ScenarioRepository(db);
+  const service = new ScenarioService(options.db);
 
-  server.setErrorHandler((error, request, reply) =>
-    handleRouteError(error, request, reply),
-  );
+  server.setErrorHandler((error, request, reply) => {
+    if (error instanceof ScenarioServiceError) {
+      return sendError(
+        reply,
+        error.statusCode,
+        error.code,
+        error.message,
+        error.details,
+      );
+    }
+    return handleRouteError(error, request, reply);
+  });
 
   server.get("/api/projects/:id/scenarios", async (request, reply) => {
     const params = ProjectIdParamsSchema.safeParse(request.params);
@@ -47,12 +63,44 @@ export const scenarioRoutes: FastifyPluginAsync<ScenarioRoutesOptions> = async (
       return sendError(reply, 400, "ERR_VALIDATION", "Invalid project id");
     }
 
-    const project = await projectRepo.findById(params.data.id);
-    if (!project) {
-      return sendError(reply, 404, "ERR_NOT_FOUND", "Project not found");
+    return service.listScenarios(params.data.id);
+  });
+
+  server.post("/api/projects/:id/scenarios", async (request, reply) => {
+    const params = ProjectIdParamsSchema.safeParse(request.params);
+    if (!params.success) {
+      return sendError(
+        reply,
+        400,
+        "ERR_VALIDATION",
+        "Invalid project id",
+        formatIssues(params.error.issues),
+      );
     }
 
-    return scenarioRepo.listByProjectId(project.id);
+    const parsed = CreateScenarioBodySchema.safeParse(request.body);
+    if (!parsed.success) {
+      return sendError(
+        reply,
+        400,
+        "ERR_VALIDATION",
+        "Invalid scenario creation payload",
+        formatIssues(parsed.error.issues),
+      );
+    }
+
+    const draft = await service.createDraft({
+      projectId: params.data.id,
+      name: parsed.data.name,
+      ...(parsed.data.description !== undefined
+        ? { description: parsed.data.description }
+        : {}),
+      ...(parsed.data.baseScenarioId !== undefined
+        ? { baseScenarioId: parsed.data.baseScenarioId }
+        : {}),
+    });
+
+    return reply.code(201).send(draft);
   });
 
   server.get("/api/projects/:id/scenarios/:sid", async (request, reply) => {
@@ -67,17 +115,7 @@ export const scenarioRoutes: FastifyPluginAsync<ScenarioRoutesOptions> = async (
       );
     }
 
-    const project = await projectRepo.findById(params.data.id);
-    if (!project) {
-      return sendError(reply, 404, "ERR_NOT_FOUND", "Project not found");
-    }
-
-    const scenario = await scenarioRepo.findById(project.id, params.data.sid);
-    if (!scenario) {
-      return sendError(reply, 404, "ERR_NOT_FOUND", "Scenario not found");
-    }
-
-    return scenario;
+    return service.getScenario(params.data.id, params.data.sid);
   });
 
   server.patch("/api/projects/:id/scenarios/:sid", async (request, reply) => {
@@ -103,61 +141,93 @@ export const scenarioRoutes: FastifyPluginAsync<ScenarioRoutesOptions> = async (
       );
     }
 
-    const outcome = await db.transaction().execute(async (trx) => {
-      const txProjects = new ProjectRepository(trx);
-      const txScenarios = new ScenarioRepository(trx);
-
-      const project = await txProjects.findById(params.data.id);
-      if (!project) {
-        return { kind: "project_not_found" as const };
-      }
-
-      const existing = await txScenarios.findById(project.id, params.data.sid);
-      if (!existing) {
-        return { kind: "scenario_not_found" as const };
-      }
-
-      const patch = parsed.data;
-      const validated = ScenarioSchema.safeParse({
-        ...existing,
-        ...(patch.name !== undefined ? { name: patch.name } : {}),
-        ...(patch.snapshot !== undefined ? { snapshot: patch.snapshot } : {}),
-        ...(patch.assumptions !== undefined
-          ? { assumptions: patch.assumptions }
-          : {}),
-        updatedAt: new Date().toISOString(),
-      });
-      if (!validated.success) {
-        return {
-          kind: "validation_error" as const,
-          details: formatIssues(validated.error.issues),
-        };
-      }
-
-      const updated = await txScenarios.update(validated.data);
-      if (!updated) {
-        return { kind: "scenario_not_found" as const };
-      }
-
-      return { kind: "ok" as const, scenario: updated };
-    });
-
-    if (outcome.kind === "project_not_found") {
-      return sendError(reply, 404, "ERR_NOT_FOUND", "Project not found");
-    }
-    if (outcome.kind === "scenario_not_found") {
-      return sendError(reply, 404, "ERR_NOT_FOUND", "Scenario not found");
-    }
-    if (outcome.kind === "validation_error") {
-      return sendError(
-        reply,
-        400,
-        "ERR_VALIDATION",
-        "Updated scenario failed schema validation",
-        outcome.details,
-      );
-    }
-
-    return outcome.scenario;
+    return service.patchScenario(params.data.id, params.data.sid, parsed.data);
   });
+
+  server.post(
+    "/api/projects/:id/scenarios/:sid/operations",
+    async (request, reply) => {
+      const params = ScenarioParamsSchema.safeParse(request.params);
+      if (!params.success) {
+        return sendError(
+          reply,
+          400,
+          "ERR_VALIDATION",
+          "Invalid project or scenario id",
+          formatIssues(params.error.issues),
+        );
+      }
+
+      const parsed = ScenarioOperationSchema.safeParse(request.body);
+      if (!parsed.success) {
+        return sendError(
+          reply,
+          400,
+          "ERR_VALIDATION",
+          "Invalid scenario operation payload",
+          formatIssues(parsed.error.issues),
+        );
+      }
+
+      return service.applyOperation(
+        params.data.id,
+        params.data.sid,
+        parsed.data,
+      );
+    },
+  );
+
+  server.get(
+    "/api/projects/:id/scenarios/:sid/diff",
+    async (request, reply) => {
+      const params = ScenarioParamsSchema.safeParse(request.params);
+      if (!params.success) {
+        return sendError(
+          reply,
+          400,
+          "ERR_VALIDATION",
+          "Invalid project or scenario id",
+          formatIssues(params.error.issues),
+        );
+      }
+
+      return service.getDiff(params.data.id, params.data.sid);
+    },
+  );
+
+  server.post(
+    "/api/projects/:id/scenarios/:sid/approve",
+    async (request, reply) => {
+      const params = ScenarioParamsSchema.safeParse(request.params);
+      if (!params.success) {
+        return sendError(
+          reply,
+          400,
+          "ERR_VALIDATION",
+          "Invalid project or scenario id",
+          formatIssues(params.error.issues),
+        );
+      }
+
+      return service.approveDraft(params.data.id, params.data.sid);
+    },
+  );
+
+  server.post(
+    "/api/projects/:id/scenarios/:sid/discard",
+    async (request, reply) => {
+      const params = ScenarioParamsSchema.safeParse(request.params);
+      if (!params.success) {
+        return sendError(
+          reply,
+          400,
+          "ERR_VALIDATION",
+          "Invalid project or scenario id",
+          formatIssues(params.error.issues),
+        );
+      }
+
+      return service.discardDraft(params.data.id, params.data.sid);
+    },
+  );
 };

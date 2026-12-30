@@ -15,6 +15,7 @@ export interface HierarchyPanelProps {
   onSelectEntity: (entity: SelectedPlanEntity | null) => void;
   onAddFourWallRoom: () => void;
   onAddObject: () => void;
+  readOnly?: boolean;
 }
 
 function getWallLabel(id: string, index: number): string {
@@ -28,6 +29,7 @@ export function HierarchyPanel({
   onSelectEntity,
   onAddFourWallRoom,
   onAddObject,
+  readOnly = false,
 }: HierarchyPanelProps) {
   const roomViews = useMemo(
     () => buildRoomViewData(floor.rooms, unitSystem),
@@ -45,10 +47,20 @@ export function HierarchyPanel({
       </div>
 
       <div className="ht-hier-actions">
-        <button type="button" className="ht-ws-btn ht-ws-btn-sm" onClick={onAddFourWallRoom}>
+        <button
+          type="button"
+          className="ht-ws-btn ht-ws-btn-sm"
+          disabled={readOnly}
+          onClick={onAddFourWallRoom}
+        >
           Add 4-Wall Room
         </button>
-        <button type="button" className="ht-ws-btn ht-ws-btn-sm" onClick={onAddObject}>
+        <button
+          type="button"
+          className="ht-ws-btn ht-ws-btn-sm"
+          disabled={readOnly}
+          onClick={onAddObject}
+        >
           Add Object
         </button>
       </div>

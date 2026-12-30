@@ -1,11 +1,15 @@
 import {
+  ApprovalResultSchema,
   FloorPlanReferenceSchema,
   ProjectExportEnvelopeSchema,
   ProjectSchema,
   RoomAreaSchema,
+  ScenarioDiffSchema,
+  ScenarioOperationSchema,
   ScenarioSchema,
   UnitSystemSchema,
   WallSchema,
+  type ApprovalResult,
   type FloorPlanMimeType,
   type FloorPlanReference,
   type ModelSnapshot,
@@ -14,6 +18,8 @@ import {
   type ProjectExportEnvelope,
   type RoomArea,
   type Scenario,
+  type ScenarioDiff,
+  type ScenarioOperation,
   type UnitSystem,
   type Wall,
 } from "@hometwin/shared-schemas";
@@ -53,6 +59,18 @@ export interface UpdateScenarioInput {
   name?: string;
   snapshot?: ModelSnapshot;
   assumptions?: string[];
+}
+
+export interface CreateScenarioDraftInput {
+  name: string;
+  description?: string;
+  baseScenarioId?: string;
+}
+
+export interface DiscardScenarioResult {
+  discardedScenarioId: string;
+  status: "archived";
+  activeScenarioId: string;
 }
 
 export interface ImportedProjectResult {
@@ -199,6 +217,22 @@ function parseScenarioList(payload: unknown, status: number): Scenario[] {
   return payload.map((item) =>
     parseWithSchema("scenario", item, status, (v) => ScenarioSchema.safeParse(v)),
   );
+}
+
+function parseDiscardScenarioResult(payload: unknown, status: number): DiscardScenarioResult {
+  if (
+    !isRecord(payload) ||
+    !isNonEmptyString(payload.discardedScenarioId) ||
+    payload.status !== "archived" ||
+    !isNonEmptyString(payload.activeScenarioId)
+  ) {
+    throw invalidResponseError(status, "Invalid discard scenario response payload");
+  }
+  return {
+    discardedScenarioId: payload.discardedScenarioId,
+    status: "archived",
+    activeScenarioId: payload.activeScenarioId,
+  };
 }
 
 function parseImportedProjectResult(payload: unknown, status: number): ImportedProjectResult {
@@ -379,6 +413,65 @@ export function createApiClient(options: ApiClientOptions = {}) {
       );
       return parseWithSchema("scenario", data, status, (v) => ScenarioSchema.safeParse(v));
     },
+    async createScenarioDraft(
+      projectId: string,
+      input: CreateScenarioDraftInput,
+      signal?: AbortSignal,
+    ): Promise<Scenario> {
+      const { status, data } = await requestJson(
+        `/api/projects/${encodeURIComponent(projectId)}/scenarios`,
+        jsonInit("POST", input, signal),
+      );
+      return parseWithSchema("scenario", data, status, (v) => ScenarioSchema.safeParse(v));
+    },
+    async applyScenarioOperation(
+      projectId: string,
+      scenarioId: string,
+      operation: ScenarioOperation,
+      signal?: AbortSignal,
+    ): Promise<Scenario> {
+      const validated = ScenarioOperationSchema.parse(operation);
+      const { status, data } = await requestJson(
+        `/api/projects/${encodeURIComponent(projectId)}/scenarios/${encodeURIComponent(scenarioId)}/operations`,
+        jsonInit("POST", validated, signal),
+      );
+      return parseWithSchema("scenario", data, status, (v) => ScenarioSchema.safeParse(v));
+    },
+    async getScenarioDiff(
+      projectId: string,
+      scenarioId: string,
+      signal?: AbortSignal,
+    ): Promise<ScenarioDiff> {
+      const { status, data } = await requestJson(
+        `/api/projects/${encodeURIComponent(projectId)}/scenarios/${encodeURIComponent(scenarioId)}/diff`,
+        signalInit(signal),
+      );
+      return parseWithSchema("scenario diff", data, status, (v) => ScenarioDiffSchema.safeParse(v));
+    },
+    async approveScenario(
+      projectId: string,
+      scenarioId: string,
+      signal?: AbortSignal,
+    ): Promise<ApprovalResult> {
+      const { status, data } = await requestJson(
+        `/api/projects/${encodeURIComponent(projectId)}/scenarios/${encodeURIComponent(scenarioId)}/approve`,
+        jsonInit("POST", {}, signal),
+      );
+      return parseWithSchema("approval result", data, status, (v) =>
+        ApprovalResultSchema.safeParse(v),
+      );
+    },
+    async discardScenario(
+      projectId: string,
+      scenarioId: string,
+      signal?: AbortSignal,
+    ): Promise<DiscardScenarioResult> {
+      const { status, data } = await requestJson(
+        `/api/projects/${encodeURIComponent(projectId)}/scenarios/${encodeURIComponent(scenarioId)}/discard`,
+        jsonInit("POST", {}, signal),
+      );
+      return parseDiscardScenarioResult(data, status);
+    },
     getFloorPlanFileUrl(projectId: string, assetId: string): string {
       return `${baseUrl}/api/projects/${encodeURIComponent(projectId)}/floor-plans/${encodeURIComponent(assetId)}/file`;
     },
@@ -450,6 +543,11 @@ export const importProject = (envelope: ProjectExportEnvelope, signal?: AbortSig
 export const listScenarios = (projectId: string, signal?: AbortSignal) => defaultClient.listScenarios(projectId, signal);
 export const getScenario = (projectId: string, scenarioId: string, signal?: AbortSignal) => defaultClient.getScenario(projectId, scenarioId, signal);
 export const updateScenario = (projectId: string, scenarioId: string, patch: UpdateScenarioInput, signal?: AbortSignal) => defaultClient.updateScenario(projectId, scenarioId, patch, signal);
+export const createScenarioDraft = (projectId: string, input: CreateScenarioDraftInput, signal?: AbortSignal) => defaultClient.createScenarioDraft(projectId, input, signal);
+export const applyScenarioOperation = (projectId: string, scenarioId: string, operation: ScenarioOperation, signal?: AbortSignal) => defaultClient.applyScenarioOperation(projectId, scenarioId, operation, signal);
+export const getScenarioDiff = (projectId: string, scenarioId: string, signal?: AbortSignal) => defaultClient.getScenarioDiff(projectId, scenarioId, signal);
+export const approveScenario = (projectId: string, scenarioId: string, signal?: AbortSignal) => defaultClient.approveScenario(projectId, scenarioId, signal);
+export const discardScenario = (projectId: string, scenarioId: string, signal?: AbortSignal) => defaultClient.discardScenario(projectId, scenarioId, signal);
 export const getFloorPlanFileUrl = (projectId: string, assetId: string) => defaultClient.getFloorPlanFileUrl(projectId, assetId);
 export const listFloorPlans = (projectId: string, signal?: AbortSignal) => defaultClient.listFloorPlans(projectId, signal);
 export const uploadFloorPlan = (projectId: string, input: UploadFloorPlanInput, signal?: AbortSignal) => defaultClient.uploadFloorPlan(projectId, input, signal);

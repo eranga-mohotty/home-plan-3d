@@ -51,6 +51,7 @@ export interface InspectorPanelProps {
   onUpdateObject: (obj: SceneObject) => void;
   onDeleteObject: (objectId: string) => void;
   onUpdateProvenance: (entity: SelectedPlanEntity, sourceType: MeasurementSourceType, verifiedByUser: boolean) => void;
+  readOnly?: boolean;
 }
 
 const unitSuffix = (unitSystem: UnitSystem): string => (unitSystem === "imperial" ? "ft" : "m");
@@ -116,6 +117,7 @@ function ProvenanceFields({
 function WallInspector({
   wall,
   unitSystem,
+  readOnly = false,
   onUpdateWall,
   onDeleteWall,
   onAddOpening,
@@ -124,6 +126,7 @@ function WallInspector({
 }: {
   wall: Wall;
   unitSystem: UnitSystem;
+  readOnly?: boolean;
   onUpdateWall: (wall: Wall) => void;
   onDeleteWall: (wallId: string) => void;
   onAddOpening: (wallId: string, opening: Opening) => void;
@@ -229,6 +232,7 @@ function WallInspector({
       </div>
 
       <div className="ht-inspector-body">
+        <fieldset disabled={readOnly} style={{ border: 0, margin: 0, padding: 0, minWidth: 0, display: "flex", flexDirection: "column", gap: "14px" }}>
         <form className="ht-insp-section" onSubmit={handleApplyWallSize} noValidate>
           <h3>Dimensions</h3>
           <div className="ht-field">
@@ -346,6 +350,7 @@ function WallInspector({
         <button type="button" className="ht-ws-btn ht-ws-btn-danger" onClick={() => onDeleteWall(wall.id)}>
           Delete Wall
         </button>
+        </fieldset>
       </div>
     </>
   );
@@ -354,12 +359,14 @@ function WallInspector({
 function RoomInspector({
   room,
   unitSystem,
+  readOnly = false,
   onUpdateRoom,
   onDeleteRoom,
   onUpdateProvenance,
 }: {
   room: RoomArea;
   unitSystem: UnitSystem;
+  readOnly?: boolean;
   onUpdateRoom: (room: RoomArea) => void;
   onDeleteRoom: (roomId: string) => void;
   onUpdateProvenance: (sourceType: MeasurementSourceType, verifiedByUser: boolean) => void;
@@ -376,6 +383,7 @@ function RoomInspector({
         <p className="ht-panel-meta">{room.id}</p>
       </div>
       <div className="ht-inspector-body">
+        <fieldset disabled={readOnly} style={{ border: 0, margin: 0, padding: 0, minWidth: 0, display: "flex", flexDirection: "column", gap: "14px" }}>
         <section className="ht-insp-section">
           <h3>Properties</h3>
           <div className="ht-field">
@@ -442,6 +450,7 @@ function RoomInspector({
         <button type="button" className="ht-ws-btn ht-ws-btn-danger" onClick={() => onDeleteRoom(room.id)}>
           Delete Room
         </button>
+        </fieldset>
       </div>
     </>
   );
@@ -450,12 +459,14 @@ function RoomInspector({
 function ObjectInspector({
   obj,
   unitSystem,
+  readOnly = false,
   onUpdateObject,
   onDeleteObject,
   onUpdateProvenance,
 }: {
   obj: SceneObject;
   unitSystem: UnitSystem;
+  readOnly?: boolean;
   onUpdateObject: (obj: SceneObject) => void;
   onDeleteObject: (objectId: string) => void;
   onUpdateProvenance: (sourceType: MeasurementSourceType, verifiedByUser: boolean) => void;
@@ -521,6 +532,7 @@ function ObjectInspector({
         <p className="ht-panel-meta">{obj.id}</p>
       </div>
       <div className="ht-inspector-body">
+        <fieldset disabled={readOnly} style={{ border: 0, margin: 0, padding: 0, minWidth: 0, display: "flex", flexDirection: "column", gap: "14px" }}>
         <section className="ht-insp-section">
           <h3>Properties</h3>
           <div className="ht-field">
@@ -680,6 +692,7 @@ function ObjectInspector({
         <button type="button" className="ht-ws-btn ht-ws-btn-danger" onClick={() => onDeleteObject(obj.id)}>
           Delete Object
         </button>
+        </fieldset>
       </div>
     </>
   );
@@ -690,6 +703,7 @@ function ProjectInspector({
   scenarioName,
   floor,
   unitSystem,
+  readOnly = false,
   onUpdateProject,
   onUpdateFloorCeiling,
 }: {
@@ -697,6 +711,7 @@ function ProjectInspector({
   scenarioName: string;
   floor: PlanFloorModel;
   unitSystem: UnitSystem;
+  readOnly?: boolean;
   onUpdateProject: InspectorPanelProps["onUpdateProject"];
   onUpdateFloorCeiling: (ceilingHeightMeters: number) => void;
 }) {
@@ -791,6 +806,7 @@ function ProjectInspector({
           </div>
         </section>
 
+        <fieldset disabled={readOnly} style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}>
         <form className="ht-insp-section" onSubmit={handleApplyCeiling} noValidate>
           <h3>Active Floor</h3>
           <div className="ht-field">
@@ -800,6 +816,7 @@ function ProjectInspector({
           {ceilingError && <p className="ht-insp-error" role="alert">{ceilingError}</p>}
           <button type="submit" className="ht-ws-btn ht-ws-btn-sm">Apply Ceiling Height</button>
         </form>
+        </fieldset>
 
         <section className="ht-insp-section">
           <h3>Summary</h3>
@@ -839,6 +856,7 @@ export function InspectorPanel(props: InspectorPanelProps) {
         <WallInspector
           wall={selectedWall}
           unitSystem={unitSystem}
+          readOnly={props.readOnly}
           onUpdateWall={props.onUpdateWall}
           onDeleteWall={props.onDeleteWall}
           onAddOpening={props.onAddOpening}
@@ -849,6 +867,7 @@ export function InspectorPanel(props: InspectorPanelProps) {
         <RoomInspector
           room={selectedRoom}
           unitSystem={unitSystem}
+          readOnly={props.readOnly}
           onUpdateRoom={props.onUpdateRoom}
           onDeleteRoom={props.onDeleteRoom}
           onUpdateProvenance={(src, ver) => props.onUpdateProvenance({ kind: "room", id: selectedRoom.id }, src, ver)}
@@ -857,6 +876,7 @@ export function InspectorPanel(props: InspectorPanelProps) {
         <ObjectInspector
           obj={selectedObject}
           unitSystem={unitSystem}
+          readOnly={props.readOnly}
           onUpdateObject={props.onUpdateObject}
           onDeleteObject={props.onDeleteObject}
           onUpdateProvenance={(src, ver) => props.onUpdateProvenance({ kind: "object", id: selectedObject.id }, src, ver)}
@@ -867,6 +887,7 @@ export function InspectorPanel(props: InspectorPanelProps) {
           scenarioName={props.scenarioName}
           floor={floor}
           unitSystem={unitSystem}
+          readOnly={props.readOnly}
           onUpdateProject={props.onUpdateProject}
           onUpdateFloorCeiling={props.onUpdateFloorCeiling}
         />

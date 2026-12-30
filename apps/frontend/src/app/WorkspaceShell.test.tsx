@@ -1,4 +1,5 @@
 /** @vitest-environment jsdom */
+import { applyOperation, computeSnapshotDiff } from "@hometwin/geometry-core";
 import { GeometryTypeSchema, type Project, type Scenario } from "@hometwin/shared-schemas";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -9,13 +10,17 @@ vi.mock("../three", () => ({
   SceneRoot: ({
     floor,
     selectedEntity,
+    ghostObjects,
   }: {
     floor: { rooms: unknown[]; walls: unknown[]; objects: unknown[] };
     selectedEntity: { kind: string; id: string } | null;
+    ghostObjects?: { existing: unknown[]; proposed: unknown[] };
   }) => (
     <div
       data-testid="scene-root-mock"
       data-selected={selectedEntity ? `${selectedEntity.kind}:${selectedEntity.id}` : "none"}
+      data-ghost-existing={ghostObjects?.existing.length ?? 0}
+      data-ghost-proposed={ghostObjects?.proposed.length ?? 0}
     >
       3D:{floor.rooms.length}r/{floor.walls.length}w/{floor.objects.length}o
     </div>
@@ -25,7 +30,17 @@ vi.mock("../three", () => ({
 function makeMockApi() {
   const draft = createDefaultProjectDraft("Studio Draft", "metric", "2026-12-30T00:00:00.000Z");
   let storedProject: Project = draft.project;
-  let storedScenario: Scenario = draft.scenarios[0] as Scenario;
+  let storedScenarios: Scenario[] = [draft.scenarios[0] as Scenario];
+
+  const getStoredScenario = (scenarioId?: string): Scenario => {
+    const found = scenarioId
+      ? storedScenarios.find((s) => s.id === scenarioId)
+      : storedScenarios.find((s) => s.id === storedProject.activeScenarioId) ?? storedScenarios[0];
+    if (!found) {
+      throw new Error(`Scenario "${scenarioId ?? "active"}" not found`);
+    }
+    return found;
+  };
 
   const api: WorkspaceApiClient = {
     getHealth: vi.fn(async () => ({
@@ -52,22 +67,89 @@ function makeMockApi() {
       schemaVersion: "1.0.0" as const,
       exportedAt: "2026-12-30T00:00:00.000Z",
       project: storedProject,
-      scenarios: [storedScenario],
+      scenarios: storedScenarios,
     })),
     importProject: vi.fn(async (envelope) => ({
       project: envelope.project,
       scenarios: envelope.scenarios,
     })),
-    listScenarios: vi.fn(async () => [storedScenario]),
-    updateScenario: vi.fn(async (_projectId, _scenarioId, patch) => {
-      storedScenario = {
-        ...storedScenario,
+    listScenarios: vi.fn(async () => storedScenarios),
+    updateScenario: vi.fn(async (_projectId, scenarioId, patch) => {
+      const target = getStoredScenario(scenarioId);
+      const updated: Scenario = {
+        ...target,
         ...(patch.name !== undefined ? { name: patch.name } : {}),
         ...(patch.snapshot !== undefined ? { snapshot: patch.snapshot } : {}),
         ...(patch.assumptions !== undefined ? { assumptions: patch.assumptions } : {}),
         updatedAt: new Date().toISOString(),
       };
-      return storedScenario;
+      storedScenarios = storedScenarios.map((s) => (s.id === scenarioId ? updated : s));
+      return updated;
+    }),
+    createScenarioDraft: vi.fn(async (_projectId, input) => {
+      const source = getStoredScenario(input.baseScenarioId);
+      const nowIso = new Date().toISOString();
+      const draftScenario: Scenario = {
+        id: `draft-${storedScenarios.length}`,
+        projectId: storedProject.id,
+        name: input.name,
+        ...(input.description !== undefined ? { description: input.description } : {}),
+        baseScenarioId: source.id,
+        status: "draft",
+        snapshot: structuredClone(source.snapshot),
+        operations: [],
+        assumptions: [],
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      };
+      storedScenarios = [...storedScenarios, draftScenario];
+      return draftScenario;
+    }),
+    applyScenarioOperation: vi.fn(async (_projectId, scenarioId, op) => {
+      const target = getStoredScenario(scenarioId);
+      const updated: Scenario = {
+        ...target,
+        snapshot: applyOperation(target.snapshot, op),
+        operations: [...target.operations, op],
+        updatedAt: new Date().toISOString(),
+      };
+      storedScenarios = storedScenarios.map((s) => (s.id === scenarioId ? updated : s));
+      return updated;
+    }),
+    getScenarioDiff: vi.fn(async (_projectId, scenarioId) => {
+      const target = getStoredScenario(scenarioId);
+      const base = target.baseScenarioId ? getStoredScenario(target.baseScenarioId) : getStoredScenario();
+      return computeSnapshotDiff(base.snapshot, target.snapshot);
+    }),
+    approveScenario: vi.fn(async (_projectId, scenarioId) => {
+      const target = getStoredScenario(scenarioId);
+      const prior = storedScenarios.find((s) => s.id !== scenarioId && (s.status === "base" || s.status === "approved"));
+      const approvedAt = new Date().toISOString();
+      storedScenarios = storedScenarios.map((s) => {
+        if (s.id === scenarioId) return { ...s, status: "approved" as const, updatedAt: approvedAt };
+        if (prior && s.id === prior.id) return { ...s, status: "archived" as const, updatedAt: approvedAt };
+        return s;
+      });
+      storedProject = { ...storedProject, activeScenarioId: scenarioId, updatedAt: approvedAt };
+      return {
+        approvedScenarioId: scenarioId,
+        archivedScenarioId: prior?.id ?? target.id,
+        status: "approved" as const,
+        approvedAt,
+      };
+    }),
+    discardScenario: vi.fn(async (_projectId, scenarioId) => {
+      const target = getStoredScenario(scenarioId);
+      const fallbackId = target.baseScenarioId ?? storedScenarios.find((s) => s.status === "base" || s.status === "approved")?.id ?? target.id;
+      storedScenarios = storedScenarios.map((s) =>
+        s.id === scenarioId ? { ...s, status: "archived" as const, updatedAt: new Date().toISOString() } : s,
+      );
+      storedProject = { ...storedProject, activeScenarioId: fallbackId };
+      return {
+        discardedScenarioId: scenarioId,
+        status: "archived" as const,
+        activeScenarioId: fallbackId,
+      };
     }),
     getFloorPlanFileUrl: vi.fn((projectId, assetId) => `/api/projects/${projectId}/floor-plans/${assetId}/file`),
     listFloorPlans: vi.fn(async () => []),
@@ -85,7 +167,7 @@ function makeMockApi() {
     })),
     calibrateFloorPlan: vi.fn(async (_projectId, assetId, input) => ({
       id: assetId,
-      floorId: storedScenario.snapshot.floors[0]?.id ?? "floor-1",
+      floorId: getStoredScenario().snapshot.floors[0]?.id ?? "floor-1",
       fileName: "plan.png",
       mimeType: "image/png" as const,
       widthPx: 800,
@@ -111,7 +193,7 @@ function makeMockApi() {
     deleteFloorPlan: vi.fn(async () => undefined),
   };
 
-  return { api, getScenario: () => storedScenario };
+  return { api, getScenario: () => getStoredScenario() };
 }
 
 describe("WorkspaceShell", () => {
@@ -212,5 +294,76 @@ describe("WorkspaceShell", () => {
       expect.objectContaining({ displayUnitSystem: "imperial" }),
       expect.any(AbortSignal),
     );
+  });
+
+  it("runs draft create, add object, ghost overlay, undo/redo, diff, discard, archived read-only, and approve flow", async () => {
+    const { api } = makeMockApi();
+    render(<WorkspaceShell apiClient={api} />);
+
+    await screen.findByText("Welcome to HomeTwin");
+    fireEvent.click(screen.getByRole("button", { name: "Create Project" }));
+    const hierarchy = await screen.findByRole("complementary", { name: "Scene hierarchy" });
+
+    // Create draft and add an object
+    fireEvent.click(screen.getByRole("button", { name: "New Draft" }));
+    fireEvent.change(screen.getByLabelText("Draft name"), { target: { value: "Pergola Draft" } });
+    fireEvent.click(screen.getByRole("button", { name: "Create Draft" }));
+    await waitFor(() => {
+      expect(screen.getByTestId("scenario-status-badge").textContent).toBe("Draft");
+    });
+
+    fireEvent.click(within(hierarchy).getByRole("button", { name: "Add Object" }));
+    expect(within(hierarchy).getByText("Objects (1)")).toBeTruthy();
+    expect(screen.getByTestId("ghost-layer-proposed")).toBeTruthy();
+    expect(screen.getByTestId("scene-root-mock").getAttribute("data-ghost-proposed")).toBe("1");
+
+    // Undo and redo update both viewports and send operations
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(within(hierarchy).getByText("Objects (0)")).toBeTruthy();
+    expect(screen.queryByTestId("ghost-layer-proposed")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Redo" }));
+    expect(within(hierarchy).getByText("Objects (1)")).toBeTruthy();
+    expect(screen.getByTestId("scene-root-mock").getAttribute("data-ghost-proposed")).toBe("1");
+
+    // Inspect diff drawer
+    fireEvent.click(screen.getByRole("button", { name: "Compare / Diff" }));
+    const dialog = await screen.findByRole("dialog", { name: "Scenario Diff" });
+    await waitFor(() => {
+      expect(api.getScenarioDiff).toHaveBeenCalledTimes(1);
+    });
+    expect(within(dialog).getByText("Added (1)")).toBeTruthy();
+    expect(within(dialog).getByText("+ Object 1")).toBeTruthy();
+
+    // Discard draft returns to base with 0 objects and archives the draft as read-only
+    fireEvent.click(screen.getByRole("button", { name: "Discard" }));
+    await waitFor(() => {
+      expect(screen.getByTestId("scenario-status-badge").textContent).toBe("Base");
+    });
+    expect(within(hierarchy).getByText("Objects (0)")).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText("Active scenario"), { target: { value: "draft-1" } });
+    await waitFor(() => {
+      expect(screen.getByTestId("scenario-status-badge").textContent).toBe("Archived (Read-only)");
+    });
+    expect(screen.getByTestId("scenario-readonly-notice").textContent).toContain("Archived (Read-only)");
+    expect(within(hierarchy).getByRole("button", { name: "Add Object" }).hasAttribute("disabled")).toBe(true);
+    expect(screen.getByRole("button", { name: "Draw Wall" }).hasAttribute("disabled")).toBe(true);
+
+    // Create a second draft, add an object, and approve it
+    fireEvent.click(screen.getByRole("button", { name: "New Draft" }));
+    fireEvent.change(screen.getByLabelText("Draft name"), { target: { value: "Approved Option" } });
+    fireEvent.click(screen.getByRole("button", { name: "Create Draft" }));
+    await waitFor(() => {
+      expect(screen.getByTestId("scenario-status-badge").textContent).toBe("Draft");
+    });
+    fireEvent.click(within(hierarchy).getByRole("button", { name: "Add Object" }));
+    fireEvent.click(screen.getByRole("button", { name: "Approve" }));
+    await waitFor(() => {
+      expect(screen.getByTestId("scenario-status-badge").textContent).toBe("Approved");
+    });
+    expect(within(hierarchy).getByText("Objects (1)")).toBeTruthy();
+    expect(api.applyScenarioOperation).toHaveBeenCalled();
+    expect(api.discardScenario).toHaveBeenCalledTimes(1);
+    expect(api.approveScenario).toHaveBeenCalledTimes(1);
   });
 });

@@ -1,5 +1,5 @@
 import { radToDeg, wallLength } from "@hometwin/geometry-core";
-import type { Point2D, UnitSystem } from "@hometwin/shared-schemas";
+import type { Point2D, SceneObject, UnitSystem } from "@hometwin/shared-schemas";
 import {
   type FormEvent,
   type KeyboardEvent as ReactKeyboardEvent,
@@ -51,6 +51,11 @@ export interface PlanEditor2DProps {
   onPickWorldPoint?: (pt: Point2D) => void;
   northAngleDegrees?: number;
   onChangeNorthAngle?: (deg: number) => void;
+  ghostObjects?: {
+    existing: SceneObject[];
+    proposed: SceneObject[];
+  };
+  readOnly?: boolean;
 }
 
 interface PanSession {
@@ -138,6 +143,8 @@ export function PlanEditor2D({
   onPickWorldPoint,
   northAngleDegrees,
   onChangeNorthAngle,
+  ghostObjects,
+  readOnly = false,
 }: PlanEditor2DProps) {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const panRef = useRef<PanSession | null>(null);
@@ -162,11 +169,27 @@ export function PlanEditor2D({
     }
   }, [floor]);
 
+  useEffect(() => {
+    if (readOnly && toolMode === "draw_wall") {
+      setToolMode("select");
+      setDrawStart(null);
+      setHoverSnap(null);
+    }
+  }, [readOnly, toolMode]);
+
   const gridStep = useMemo(() => getGridStepForUnits(unitSystem), [unitSystem]);
   const grid = useMemo(() => computeGridData(viewBox, unitSystem), [viewBox, unitSystem]);
   const roomViews = useMemo(() => buildRoomViewData(floor.rooms, unitSystem), [floor.rooms, unitSystem]);
   const wallViews = useMemo(() => buildWallViewData(floor.walls, unitSystem), [floor.walls, unitSystem]);
   const objectViews = useMemo(() => buildObjectViewData(floor.objects), [floor.objects]);
+  const existingGhostViews = useMemo(
+    () => (ghostObjects ? buildObjectViewData(ghostObjects.existing) : []),
+    [ghostObjects],
+  );
+  const proposedGhostViews = useMemo(
+    () => (ghostObjects ? buildObjectViewData(ghostObjects.proposed) : []),
+    [ghostObjects],
+  );
 
   const selectedWallView = useMemo(() => {
     if (selectedEntity?.kind !== "wall") return null;
@@ -284,7 +307,7 @@ export function PlanEditor2D({
       onPickWorldPoint?.(world);
       return;
     }
-    if (toolMode !== "draw_wall") {
+    if (readOnly || toolMode !== "draw_wall") {
       onSelectEntity(null);
       return;
     }
@@ -305,7 +328,7 @@ export function PlanEditor2D({
 
   const handleApplyWallLength = (event: FormEvent<HTMLFormElement>): void => {
     event.preventDefault();
-    if (!selectedWallView) return;
+    if (readOnly || !selectedWallView) return;
     const targetMeters = parseNumericLengthInput(lengthDraft, unitSystem);
     const minMeters = minEditableWallLength(selectedWallView.wall);
     if (targetMeters === null || targetMeters < minMeters) {
@@ -328,7 +351,7 @@ export function PlanEditor2D({
           <button type="button" className={`ht-plan-btn${toolMode === "select" ? " ht-plan-btn-active" : ""}`} aria-pressed={toolMode === "select"} onClick={() => switchTool("select")}>
             Select
           </button>
-          <button type="button" className={`ht-plan-btn${toolMode === "draw_wall" ? " ht-plan-btn-active" : ""}`} aria-pressed={toolMode === "draw_wall"} onClick={() => switchTool("draw_wall")}>
+          <button type="button" className={`ht-plan-btn${toolMode === "draw_wall" ? " ht-plan-btn-active" : ""}`} aria-pressed={toolMode === "draw_wall"} disabled={readOnly} onClick={() => switchTool("draw_wall")}>
             Draw Wall
           </button>
         </div>
@@ -365,12 +388,13 @@ export function PlanEditor2D({
             type="number"
             step="0.01"
             value={lengthDraft}
+            disabled={readOnly}
             onChange={(e) => {
               setLengthDraft(e.target.value);
               setLengthError(null);
             }}
           />
-          <button type="submit" className="ht-plan-btn ht-plan-btn-active">
+          <button type="submit" className="ht-plan-btn ht-plan-btn-active" disabled={readOnly}>
             Apply
           </button>
           <span className={`ht-plan-provenance ht-plan-provenance-${selectedWallView.sourceType}`}>
@@ -438,6 +462,27 @@ export function PlanEditor2D({
             })}
           </g>
 
+          {existingGhostViews.length > 0 && (
+            <g data-testid="ghost-layer-existing" aria-hidden="true" style={{ pointerEvents: "none" }}>
+              {existingGhostViews.map((obj) => (
+                <g key={`ghost-existing-${obj.id}`} transform={`translate(${obj.x}, ${obj.z}) rotate(${obj.rotationDeg})`}>
+                  <rect
+                    x={-obj.width / 2}
+                    y={-obj.depth / 2}
+                    width={obj.width}
+                    height={obj.depth}
+                    fill="#94a3b8"
+                    fillOpacity={0.22}
+                    stroke="#64748b"
+                    strokeWidth={1.4}
+                    strokeDasharray="4 3"
+                    vectorEffect="non-scaling-stroke"
+                  />
+                </g>
+              ))}
+            </g>
+          )}
+
           <g>
             {objectViews.map((obj) => {
               const isSelected = selectedEntity?.kind === "object" && selectedEntity.id === obj.id;
@@ -465,6 +510,27 @@ export function PlanEditor2D({
               );
             })}
           </g>
+
+          {proposedGhostViews.length > 0 && (
+            <g data-testid="ghost-layer-proposed" aria-hidden="true" style={{ pointerEvents: "none" }}>
+              {proposedGhostViews.map((obj) => (
+                <g key={`ghost-proposed-${obj.id}`} transform={`translate(${obj.x}, ${obj.z}) rotate(${obj.rotationDeg})`}>
+                  <rect
+                    x={-obj.width / 2}
+                    y={-obj.depth / 2}
+                    width={obj.width}
+                    height={obj.depth}
+                    fill="#10b981"
+                    fillOpacity={0.28}
+                    stroke="#059669"
+                    strokeWidth={2}
+                    strokeDasharray="6 3"
+                    vectorEffect="non-scaling-stroke"
+                  />
+                </g>
+              ))}
+            </g>
+          )}
 
           <g>
             {wallViews.map((item) => {

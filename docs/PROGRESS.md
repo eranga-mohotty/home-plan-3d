@@ -1,8 +1,8 @@
 # HomeTwin — Implementation Progress Checkpoint (`docs/PROGRESS.md`)
 
-**Active Phase:** Phase 3 — Scenarios, Command History & Deterministic Geometry Engine  
-**Next Queued Task:** `P3.1`  
-**Last Verified Commit:** `a7e3732` (`phase-1-complete`; Phase 2 pending tag `phase-2-complete`)
+**Active Phase:** Phase 4 — Provider-Agnostic AI Assistant & Tool Dispatcher  
+**Next Queued Task:** `P4.2`  
+**Last Verified Commit:** `366115c` (merged `origin/main` `LICENSE`; `phase-2-complete` pushed at `07c5ed1`; Phase 3 pending tag `phase-3-complete`)
 
 ---
 
@@ -27,10 +27,10 @@
 - [x] `P2.4` — Assisted Plan Extraction Interface (`IPlanExtractor`)
 
 ### Phase 3 — Scenarios, Command History & Deterministic Geometry Engine
-- [ ] `P3.1` — Command Engine & Undo/Redo Stack
-- [ ] `P3.2` — Scenario Branching, Diff & Atomic Approval API
-- [ ] `P3.3` — 2D/3D OBB Collision & Clearance Engine
-- [ ] `P3.4` — Scenario Comparison UI
+- [x] `P3.1` — Command Engine & Undo/Redo Stack
+- [x] `P3.2` — Scenario Branching, Diff & Atomic Approval API
+- [x] `P3.3` — 2D/3D OBB Collision & Clearance Engine
+- [x] `P3.4` — Scenario Comparison UI
 
 ### Phase 4 — Provider-Agnostic AI Assistant & Tool Dispatcher
 - [ ] `P4.1` — Compact Context Serializer
@@ -127,5 +127,21 @@
   - Follow-up note: wire `assetStorage.deleteProjectAssets(id)` into `DELETE /api/projects/:id` for disk cleanup alongside SQLite FK cascade.
   - Floor-plan opacity/lock sliders persist in client session state (no PATCH endpoint yet for those two fields).
   - Pre-completed Phase 3/5/6 pure math files (`commands`, `collision`, `solar`, `materials`, `cut-list`) stay uncommitted for their respective phase commits.
+
+### 2026-12-30 — Tasks P3.1–P3.4 (Phase 3 Complete)
+- **Files changed:**
+  - `packages/geometry-core/src/{commands.ts,commands.test.ts,collision.ts,collision.test.ts,index.ts}`
+  - `apps/backend/src/application/{ScenarioService.ts,ScenarioService.test.ts}`
+  - `apps/backend/src/api/{scenarios.routes.ts,scenarios.routes.test.ts}`
+  - `apps/frontend/src/shared/{api.ts,api.test.ts}`
+  - `apps/frontend/src/features/editor-2d/PlanEditor2D.tsx`
+  - `apps/frontend/src/features/scenarios/{scenarioViewModel.ts,scenarioViewModel.test.ts,ScenarioBar.tsx,ScenarioBar.test.tsx,ScenarioDiffDrawer.tsx,Scenarios.css,index.ts}`
+  - `apps/frontend/src/app/{HierarchyPanel.tsx,InspectorPanel.tsx,WorkspaceShell.tsx,WorkspaceShell.test.tsx}`
+  - `tests/e2e/phase3.spec.ts`, `docs/PROGRESS.md`
+- **Commands run:** `pnpm build && pnpm lint && pnpm test`, `pnpm test:e2e`, `pnpm exec eslint tests/e2e/`
+- **Results:** PASS — all 4 workspaces built, ESLint + recursive typecheck clean (0 errors/warnings), Vitest passed (`35/35` test files, `231/231` tests), Playwright E2E #1–#4 passed (`4/4` in 39.4s, 0 console errors, 0 page errors).
+- **Known issues / notes:**
+  - `PATCH /api/projects/:id/scenarios/:sid` allows manual edits on `base`/`draft` (preserving Phase 1/2 flows) and rejects `approved`/`archived` with `409 ERR_SCENARIO_READONLY`; `POST .../operations`, `.../approve`, and `.../discard` strictly enforce `status === "draft"`.
+  - Pre-completed Phase 4/5/6 slices (`ContextSerializer`, `infrastructure/ai`, `solar`, `materials`, `cut-list`, `TEST_FIXTURES_SPEC.md` Sydney row fix) remain uncommitted for their respective phase commits.
 
 

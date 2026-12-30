@@ -6,3 +6,5 @@ export * from "./units.js";
 export * from "./polygon.js";
 export * from "./wall-segments.js";
 export * from "./calibration.js";
+export * from "./commands.js";
+export * from "./collision.js";
