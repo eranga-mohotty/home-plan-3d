@@ -1,15 +1,15 @@
 # HomeTwin — Implementation Progress Checkpoint (`docs/PROGRESS.md`)
 
 **Active Phase:** Phase 0 — Repository Scaffold & 3D Proof of Concept  
-**Next Queued Task:** `P0.1`  
-**Last Verified Commit:** *(none yet — initial documentation drop)*
+**Next Queued Task:** `P0.2`  
+**Last Verified Commit:** *(pending P0.1 commit)*
 
 ---
 
 ## Task Tracker
 
 ### Phase 0 — Repository Scaffold & 3D Proof of Concept
-- [ ] `P0.1` — Monorepo Scaffold & Tooling
+- [x] `P0.1` — Monorepo Scaffold & Tooling
 - [ ] `P0.2` — Shared Schemas & Core Geometry Proof
 - [ ] `P0.3` — Thin Renderer Factory & JSON-Driven 3D Room Proof
 
@@ -65,3 +65,10 @@
 - **Results:** PASS / FAIL
 - **Known issues / notes:** ...
 ```
+
+### 2026-12-30 — Task P0.1
+- **Files changed:** `package.json`, `pnpm-workspace.yaml`, `pnpm-lock.yaml`, `tsconfig.base.json`, `eslint.config.js`, `vitest.config.ts`, `.gitignore`, `README.md`, `packages/shared-schemas/{package.json,tsconfig.json,src/index.ts,src/index.test.ts}`, `packages/geometry-core/{package.json,tsconfig.json,src/index.ts,src/index.test.ts}`, `apps/backend/{package.json,tsconfig.json,src/index.ts,src/index.test.ts}`, `apps/frontend/{package.json,tsconfig.json,vite.config.ts,index.html,src/appMeta.ts,src/appMeta.test.ts,src/App.tsx,src/main.tsx}`, `docs/PROGRESS.md`
+- **Commands run:** `pnpm approve-builds better-sqlite3 esbuild && pnpm install && pnpm build && pnpm lint && pnpm test`
+- **Results:** PASS — all 4 workspace builds succeeded, ESLint + recursive typecheck passed with zero warnings/errors, Vitest passed (4 test files, 4 tests).
+- **Known issues / notes:** `zod` pinned to `^3.25.76` (classic v3 API), `typescript` pinned to `^5.8.3` (resolved `5.9.3`, avoiding TS 7 incompatibilities with ESLint plugins). `pnpm 12.21.0` required `allowBuilds` for `better-sqlite3` and `esbuild` and added `minimumReleaseAgeExclude: [tsx@4.23.18]` in `pnpm-workspace.yaml`. `eslint@9.39.5` shows a deprecation warning from npm (`eslint 10` is out, kept v9 for plugin compatibility). `prebuild-install@7.1.3` transitive deprecation warning from `better-sqlite3`. No empty feature folders created.
+
