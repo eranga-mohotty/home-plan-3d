@@ -1,7 +1,10 @@
 import {
   ProjectExportEnvelopeSchema,
+  type FloorPlanReference,
   type MeasurementSourceType,
   type Opening,
+  type PixelPoint,
+  type Point2D,
   type Project,
   type RoomArea,
   type SceneObject,
@@ -19,17 +22,34 @@ import {
   type SelectedPlanEntity,
 } from "../features/editor-2d/planEditorModel";
 import {
+  ExtractionReviewModal,
+  fileToBase64,
+  FloorPlanOverlay,
+  FloorPlanPanel,
+  mergeAcceptedCandidates,
+  validateFloorPlanFile,
+  worldPointToAssetPixel,
+} from "../features/floorplan";
+import {
   type ApiClient,
+  type CalibrateFloorPlanInput,
+  calibrateFloorPlan,
   createProject,
+  deleteFloorPlan,
   exportProject,
+  extractFloorPlanCandidates,
+  type FloorPlanExtractionResult,
+  getFloorPlanFileUrl,
   getHealth,
   getProject,
   importProject,
+  listFloorPlans,
   listProjects,
   listScenarios,
   type ProjectSummary,
   updateProject,
   updateScenario,
+  uploadFloorPlan,
 } from "../shared/api";
 import { type AutosaveStatus, useAutosave } from "../shared/useAutosave";
 import {
@@ -49,6 +69,7 @@ import "./WorkspaceShell.css";
 
 type HealthState = "checking" | "online" | "offline";
 type ViewMode = "2d" | "split" | "3d";
+type LeftSidebarTab = "model" | "floorplan";
 type SampleKey = "rect-room" | "pool-patio";
 
 export type WorkspaceApiClient = Pick<
@@ -62,6 +83,12 @@ export type WorkspaceApiClient = Pick<
   | "importProject"
   | "listScenarios"
   | "updateScenario"
+  | "getFloorPlanFileUrl"
+  | "listFloorPlans"
+  | "uploadFloorPlan"
+  | "calibrateFloorPlan"
+  | "extractFloorPlanCandidates"
+  | "deleteFloorPlan"
 >;
 
 export interface WorkspaceShellProps {
@@ -78,6 +105,12 @@ const DEFAULT_API_CLIENT: WorkspaceApiClient = {
   importProject,
   listScenarios,
   updateScenario,
+  getFloorPlanFileUrl,
+  listFloorPlans,
+  uploadFloorPlan,
+  calibrateFloorPlan,
+  extractFloorPlanCandidates,
+  deleteFloorPlan,
 };
 
 const AUTOSAVE_DELAY_MS = 400;
@@ -135,10 +168,50 @@ export function WorkspaceShell({ apiClient }: WorkspaceShellProps) {
   const [busy, setBusy] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<ViewMode>("split");
+  const [leftTab, setLeftTab] = useState<LeftSidebarTab>("model");
   const [selectedEntity, setSelectedEntity] = useState<SelectedPlanEntity | null>(null);
   const [newProjectName, setNewProjectName] = useState("My Home Project");
 
+  const [floorPlans, setFloorPlans] = useState<FloorPlanReference[]>([]);
+  const [activeFloorPlanId, setActiveFloorPlanId] = useState<string | null>(null);
+  const [floorPlanOpacity, setFloorPlanOpacity] = useState(0.65);
+  const [floorPlanLocked, setFloorPlanLocked] = useState(false);
+  const [calibrationPickTarget, setCalibrationPickTarget] = useState<"A" | "B" | null>(null);
+  const [draftPointA, setDraftPointA] = useState<PixelPoint | null>(null);
+  const [draftPointB, setDraftPointB] = useState<PixelPoint | null>(null);
+  const [floorPlanBusy, setFloorPlanBusy] = useState(false);
+  const [floorPlanError, setFloorPlanError] = useState<string | null>(null);
+  const [extractionResult, setExtractionResult] = useState<FloorPlanExtractionResult | null>(null);
+
   const activeRequestRef = useRef(0);
+
+  const resetFloorPlanUi = useCallback((nextAssets: FloorPlanReference[] = []) => {
+    setFloorPlans(nextAssets);
+    const first = nextAssets[0] ?? null;
+    setActiveFloorPlanId(first?.id ?? null);
+    setFloorPlanOpacity(first?.opacity ?? 0.65);
+    setFloorPlanLocked(first?.locked ?? false);
+    setCalibrationPickTarget(null);
+    setDraftPointA(null);
+    setDraftPointB(null);
+    setFloorPlanError(null);
+    setExtractionResult(null);
+  }, []);
+
+  const refreshFloorPlans = useCallback(
+    async (projectId: string, requestSeq: number, signal?: AbortSignal) => {
+      try {
+        const assets = await api.listFloorPlans(projectId, signal);
+        if (signal?.aborted || requestSeq !== activeRequestRef.current) return;
+        resetFloorPlanUi(assets);
+      } catch (error) {
+        if (signal?.aborted || requestSeq !== activeRequestRef.current) return;
+        resetFloorPlanUi([]);
+        setFloorPlanError(error instanceof Error ? error.message : "Failed to load floor plans.");
+      }
+    },
+    [api, resetFloorPlanUi],
+  );
 
   const loadProjectById = useCallback(
     async (projectId: string, signal?: AbortSignal): Promise<ProjectWorkspace> => {
@@ -180,6 +253,7 @@ export function WorkspaceShell({ apiClient }: WorkspaceShellProps) {
           if (controller.signal.aborted || requestSeq !== activeRequestRef.current) return;
           setWorkspace(loaded);
           setSelectedEntity(null);
+          await refreshFloorPlans(loaded.project.id, requestSeq, controller.signal);
         }
       } catch (error) {
         if (!controller.signal.aborted && requestSeq === activeRequestRef.current) {
@@ -194,7 +268,7 @@ export function WorkspaceShell({ apiClient }: WorkspaceShellProps) {
 
     void bootstrap();
     return () => controller.abort();
-  }, [api, loadProjectById]);
+  }, [api, loadProjectById, refreshFloorPlans]);
 
   const activeScenario = useMemo(() => {
     if (!workspace) return null;
@@ -274,6 +348,7 @@ export function WorkspaceShell({ apiClient }: WorkspaceShellProps) {
       if (requestSeq !== activeRequestRef.current) return;
       setWorkspace(loaded);
       setSelectedEntity(null);
+      await refreshFloorPlans(loaded.project.id, requestSeq);
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : "Failed to switch project.");
     } finally {
@@ -300,6 +375,7 @@ export function WorkspaceShell({ apiClient }: WorkspaceShellProps) {
       setProjects((prev) => [toSummary(created), ...prev.filter((p) => p.id !== created.id)]);
       setWorkspace({ project: created, scenarios });
       setSelectedEntity(null);
+      resetFloorPlanUi([]);
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : "Failed to create project.");
     } finally {
@@ -323,6 +399,7 @@ export function WorkspaceShell({ apiClient }: WorkspaceShellProps) {
       setProjects((prev) => [toSummary(imported.project), ...prev.filter((p) => p.id !== imported.project.id)]);
       setWorkspace({ project: imported.project, scenarios: imported.scenarios });
       setSelectedEntity(null);
+      await refreshFloorPlans(imported.project.id, requestSeq);
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : "Failed to import sample project.");
     } finally {
@@ -445,6 +522,153 @@ export function WorkspaceShell({ apiClient }: WorkspaceShellProps) {
   ) => {
     if (!workspace) return;
     setWorkspace(updateEntityProvenance(workspace, entity, sourceType, { verifiedByUser }));
+  };
+
+  const activeFloorPlan = useMemo(
+    () => floorPlans.find((a) => a.id === activeFloorPlanId) ?? floorPlans[0] ?? null,
+    [floorPlans, activeFloorPlanId],
+  );
+
+  const visibleOverlayAsset =
+    activeFloorPlan && activeFloor && activeFloorPlan.floorId === activeFloor.floor.id
+      ? activeFloorPlan
+      : null;
+
+  const hasUncalibratedPlan = floorPlans.some((a) => a.calibration === null);
+
+  const handleSelectFloorPlan = (assetId: string) => {
+    setActiveFloorPlanId(assetId);
+    const chosen = floorPlans.find((a) => a.id === assetId);
+    if (chosen) {
+      setFloorPlanOpacity(chosen.opacity);
+      setFloorPlanLocked(chosen.locked);
+    }
+    setCalibrationPickTarget(null);
+    setDraftPointA(null);
+    setDraftPointB(null);
+    setFloorPlanError(null);
+  };
+
+  const handleUploadFloorPlan = async (file: File) => {
+    if (!workspace || !activeFloor) return;
+    const validation = validateFloorPlanFile(file);
+    if (!validation.mimeType) {
+      throw new Error(validation.error ?? "Unsupported floor plan file.");
+    }
+    setFloorPlanBusy(true);
+    setFloorPlanError(null);
+    try {
+      const dataBase64 = await fileToBase64(file);
+      const uploaded = await api.uploadFloorPlan(workspace.project.id, {
+        floorId: activeFloor.floor.id,
+        fileName: file.name,
+        mimeType: validation.mimeType,
+        dataBase64,
+      });
+      setFloorPlans((prev) => [...prev, uploaded]);
+      setActiveFloorPlanId(uploaded.id);
+      setFloorPlanOpacity(uploaded.opacity);
+      setFloorPlanLocked(uploaded.locked);
+      setDraftPointA(null);
+      setDraftPointB(null);
+      setCalibrationPickTarget(null);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Failed to upload floor plan.";
+      setFloorPlanError(message);
+      throw error;
+    } finally {
+      setFloorPlanBusy(false);
+    }
+  };
+
+  const handlePickWorldPoint = (worldPoint: Point2D) => {
+    if (!activeFloorPlan || !calibrationPickTarget) return;
+    const pixel = worldPointToAssetPixel(worldPoint, activeFloorPlan);
+    if (calibrationPickTarget === "A") {
+      setDraftPointA(pixel);
+      setCalibrationPickTarget(draftPointB === null ? "B" : null);
+    } else {
+      setDraftPointB(pixel);
+      setCalibrationPickTarget(null);
+    }
+  };
+
+  const handleSaveCalibration = async (assetId: string, input: CalibrateFloorPlanInput) => {
+    if (!workspace) return;
+    setFloorPlanBusy(true);
+    setFloorPlanError(null);
+    try {
+      const updated = await api.calibrateFloorPlan(workspace.project.id, assetId, input);
+      setFloorPlans((prev) => prev.map((a) => (a.id === updated.id ? updated : a)));
+      setDraftPointA(null);
+      setDraftPointB(null);
+      setCalibrationPickTarget(null);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Failed to save calibration.";
+      setFloorPlanError(message);
+      throw error;
+    } finally {
+      setFloorPlanBusy(false);
+    }
+  };
+
+  const handleExtractCandidates = async (assetId: string) => {
+    if (!workspace) return;
+    setFloorPlanBusy(true);
+    setFloorPlanError(null);
+    try {
+      const extracted = await api.extractFloorPlanCandidates(workspace.project.id, assetId);
+      setExtractionResult(extracted);
+    } catch (error) {
+      setFloorPlanError(
+        error instanceof Error ? error.message : "Failed to extract floor-plan candidates.",
+      );
+    } finally {
+      setFloorPlanBusy(false);
+    }
+  };
+
+  const handleDeleteFloorPlan = async (assetId: string) => {
+    if (!workspace) return;
+    setFloorPlanBusy(true);
+    setFloorPlanError(null);
+    try {
+      await api.deleteFloorPlan(workspace.project.id, assetId);
+      const remaining = floorPlans.filter((a) => a.id !== assetId);
+      setFloorPlans(remaining);
+      if (activeFloorPlanId === assetId) {
+        const next = remaining[0] ?? null;
+        setActiveFloorPlanId(next?.id ?? null);
+        setFloorPlanOpacity(next?.opacity ?? 0.65);
+        setFloorPlanLocked(next?.locked ?? false);
+        setDraftPointA(null);
+        setDraftPointB(null);
+        setCalibrationPickTarget(null);
+      }
+    } catch (error) {
+      setFloorPlanError(error instanceof Error ? error.message : "Failed to delete floor plan.");
+    } finally {
+      setFloorPlanBusy(false);
+    }
+  };
+
+  const handleConfirmExtraction = (
+    acceptedWallIds: ReadonlySet<string>,
+    acceptedRoomIds: ReadonlySet<string>,
+    acceptedOpeningIds: ReadonlySet<string>,
+  ) => {
+    if (!activeFloor || !extractionResult) return;
+    const nextFloor = mergeAcceptedCandidates(
+      activeFloor,
+      extractionResult.candidates,
+      acceptedWallIds,
+      acceptedRoomIds,
+      acceptedOpeningIds,
+    );
+    if (nextFloor !== activeFloor) {
+      handleChangeFloor(nextFloor);
+    }
+    setExtractionResult(null);
   };
 
   const healthLabel =
@@ -622,14 +846,83 @@ export function WorkspaceShell({ apiClient }: WorkspaceShellProps) {
         </main>
       ) : (
         <div className="ht-ws-body">
-          <HierarchyPanel
-            floor={activeFloor}
-            unitSystem={unitSystem}
-            selectedEntity={selectedEntity}
-            onSelectEntity={setSelectedEntity}
-            onAddFourWallRoom={handleAddFourWallRoom}
-            onAddObject={handleAddObject}
-          />
+          <div className="ht-panel ht-hierarchy">
+            <div
+              style={{
+                padding: "8px 10px",
+                borderBottom: "1px solid #e2e8f0",
+                background: "#f8fafc",
+                flexShrink: 0,
+              }}
+            >
+              <div
+                className="ht-ws-segmented"
+                role="tablist"
+                aria-label="Sidebar mode"
+                style={{ width: "100%", display: "grid", gridTemplateColumns: "1fr 1fr" }}
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  className={`ht-ws-seg-btn${leftTab === "model" ? " ht-ws-seg-btn-active" : ""}`}
+                  aria-selected={leftTab === "model"}
+                  onClick={() => setLeftTab("model")}
+                >
+                  Model
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  className={`ht-ws-seg-btn${leftTab === "floorplan" ? " ht-ws-seg-btn-active" : ""}`}
+                  aria-selected={leftTab === "floorplan"}
+                  onClick={() => setLeftTab("floorplan")}
+                >
+                  Floor Plan{hasUncalibratedPlan ? " •" : ""}
+                </button>
+              </div>
+            </div>
+
+            {leftTab === "model" ? (
+              <HierarchyPanel
+                floor={activeFloor}
+                unitSystem={unitSystem}
+                selectedEntity={selectedEntity}
+                onSelectEntity={setSelectedEntity}
+                onAddFourWallRoom={handleAddFourWallRoom}
+                onAddObject={handleAddObject}
+              />
+            ) : (
+              <aside className="ht-panel" aria-label="Floor plan manager" style={{ flex: 1 }}>
+                <FloorPlanPanel
+                  assets={floorPlans}
+                  activeAssetId={activeFloorPlan?.id ?? null}
+                  opacity={floorPlanOpacity}
+                  locked={floorPlanLocked}
+                  northAngleDegrees={workspace.project.northAngleDegrees}
+                  calibrationPickTarget={calibrationPickTarget}
+                  draftPointA={draftPointA}
+                  draftPointB={draftPointB}
+                  busy={floorPlanBusy}
+                  errorMessage={floorPlanError}
+                  onSelectAsset={handleSelectFloorPlan}
+                  onUploadFile={handleUploadFloorPlan}
+                  onChangeOpacity={setFloorPlanOpacity}
+                  onToggleLocked={setFloorPlanLocked}
+                  onChangeNorthAngle={(deg) => updateProjectFields({ northAngleDegrees: deg })}
+                  onStartPickPoint={setCalibrationPickTarget}
+                  onResetDraftPoints={() => {
+                    setDraftPointA(null);
+                    setDraftPointB(null);
+                    setCalibrationPickTarget(null);
+                  }}
+                  onSaveCalibration={handleSaveCalibration}
+                  onExtractCandidates={handleExtractCandidates}
+                  onDeleteAsset={handleDeleteFloorPlan}
+                  onClearError={() => setFloorPlanError(null)}
+                />
+              </aside>
+            )}
+          </div>
 
           <main className={`ht-viewport ht-viewport-${viewMode}`} aria-label="Workspace viewport">
             {(viewMode === "2d" || viewMode === "split") && (
@@ -640,6 +933,25 @@ export function WorkspaceShell({ apiClient }: WorkspaceShellProps) {
                   selectedEntity={selectedEntity}
                   onSelectEntity={setSelectedEntity}
                   onChangeFloor={handleChangeFloor}
+                  calibrationPickMode={calibrationPickTarget !== null}
+                  onPickWorldPoint={handlePickWorldPoint}
+                  northAngleDegrees={workspace.project.northAngleDegrees}
+                  onChangeNorthAngle={(deg) => updateProjectFields({ northAngleDegrees: deg })}
+                  backgroundOverlay={
+                    visibleOverlayAsset ? (
+                      <FloorPlanOverlay
+                        asset={visibleOverlayAsset}
+                        imageUrl={api.getFloorPlanFileUrl(
+                          workspace.project.id,
+                          visibleOverlayAsset.id,
+                        )}
+                        opacity={floorPlanOpacity}
+                        locked={floorPlanLocked}
+                        draftPointA={draftPointA}
+                        draftPointB={draftPointB}
+                      />
+                    ) : undefined
+                  }
                 />
               </div>
             )}
@@ -711,6 +1023,15 @@ export function WorkspaceShell({ apiClient }: WorkspaceShellProps) {
             onUpdateProvenance={handleUpdateProvenance}
           />
         </div>
+      )}
+      {extractionResult && (
+        <ExtractionReviewModal
+          result={extractionResult}
+          unitSystem={unitSystem}
+          onConfirmAdd={handleConfirmExtraction}
+          onRejectAll={() => setExtractionResult(null)}
+          onClose={() => setExtractionResult(null)}
+        />
       )}
     </div>
   );

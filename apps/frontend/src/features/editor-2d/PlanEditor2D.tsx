@@ -1,4 +1,4 @@
-import { wallLength } from "@hometwin/geometry-core";
+import { radToDeg, wallLength } from "@hometwin/geometry-core";
 import type { Point2D, UnitSystem } from "@hometwin/shared-schemas";
 import {
   type FormEvent,
@@ -47,6 +47,10 @@ export interface PlanEditor2DProps {
   onSelectEntity: (entity: SelectedPlanEntity | null) => void;
   onChangeFloor: (nextFloor: PlanFloorModel) => void;
   backgroundOverlay?: ReactNode;
+  calibrationPickMode?: boolean;
+  onPickWorldPoint?: (pt: Point2D) => void;
+  northAngleDegrees?: number;
+  onChangeNorthAngle?: (deg: number) => void;
 }
 
 interface PanSession {
@@ -130,6 +134,10 @@ export function PlanEditor2D({
   onSelectEntity,
   onChangeFloor,
   backgroundOverlay,
+  calibrationPickMode = false,
+  onPickWorldPoint,
+  northAngleDegrees,
+  onChangeNorthAngle,
 }: PlanEditor2DProps) {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const panRef = useRef<PanSession | null>(null);
@@ -218,6 +226,7 @@ export function PlanEditor2D({
   }, []);
 
   const handlePointerDown = (event: ReactPointerEvent<SVGSVGElement>): void => {
+    if (calibrationPickMode) return;
     const shouldPan = event.button === 1 || (event.button === 0 && toolMode === "select");
     if (!shouldPan) return;
     panRef.current = { pointerId: event.pointerId, lastClientX: event.clientX, lastClientY: event.clientY, moved: false };
@@ -269,6 +278,12 @@ export function PlanEditor2D({
       skipNextClickRef.current = false;
       return;
     }
+    if (calibrationPickMode) {
+      const rect = event.currentTarget.getBoundingClientRect();
+      const world = clientToWorldPoint(event.clientX, event.clientY, rect, viewBox);
+      onPickWorldPoint?.(world);
+      return;
+    }
     if (toolMode !== "draw_wall") {
       onSelectEntity(null);
       return;
@@ -318,7 +333,13 @@ export function PlanEditor2D({
           </button>
         </div>
         <span className="ht-plan-hint">
-          {toolMode === "draw_wall" ? (drawStart ? "Click end point · Esc cancels" : "Click start point · Esc cancels") : `Units: ${unitSuffix}`}
+          {calibrationPickMode
+            ? "Calibration mode: click reference point on plan"
+            : toolMode === "draw_wall"
+              ? drawStart
+                ? "Click end point · Esc cancels"
+                : "Click start point · Esc cancels"
+              : `Units: ${unitSuffix}`}
         </span>
         <div className="ht-plan-toolbar-group">
           <button type="button" className="ht-plan-btn" aria-label="Zoom out" onClick={() => handleZoomCenter(ZOOM_OUT_FACTOR)}>
@@ -366,7 +387,7 @@ export function PlanEditor2D({
       <div className="ht-plan-canvas-wrap">
         <svg
           ref={svgRef}
-          className={`ht-plan-svg${isPanning ? " ht-plan-svg-panning" : ""}${toolMode === "draw_wall" ? " ht-plan-svg-draw" : ""}`}
+          className={`ht-plan-svg${isPanning ? " ht-plan-svg-panning" : ""}${toolMode === "draw_wall" || calibrationPickMode ? " ht-plan-svg-draw" : ""}`}
           viewBox={`${viewBox.minX} ${viewBox.minZ} ${viewBox.width} ${viewBox.height}`}
           preserveAspectRatio="xMidYMid meet"
           role="group"
@@ -403,7 +424,7 @@ export function PlanEditor2D({
                   aria-label={`Room ${room.name}, ${room.areaLabel}`}
                   data-room-id={room.id}
                   onClick={(e) => {
-                    if (toolMode === "draw_wall") return;
+                    if (toolMode === "draw_wall" || calibrationPickMode) return;
                     e.stopPropagation();
                     selectRoom();
                   }}
@@ -430,7 +451,7 @@ export function PlanEditor2D({
                   aria-label={`Object ${obj.name}`}
                   data-object-id={obj.id}
                   onClick={(e) => {
-                    if (toolMode === "draw_wall") return;
+                    if (toolMode === "draw_wall" || calibrationPickMode) return;
                     e.stopPropagation();
                     selectObj();
                   }}
@@ -459,7 +480,7 @@ export function PlanEditor2D({
                   data-wall-id={item.id}
                   data-source-type={item.sourceType}
                   onClick={(e) => {
-                    if (toolMode === "draw_wall") return;
+                    if (toolMode === "draw_wall" || calibrationPickMode) return;
                     e.stopPropagation();
                     selectWall();
                   }}
@@ -491,6 +512,70 @@ export function PlanEditor2D({
             </g>
           )}
         </svg>
+        {northAngleDegrees !== undefined && (
+          <div
+            data-testid="north-compass-handle"
+            role={onChangeNorthAngle ? "slider" : "img"}
+            tabIndex={onChangeNorthAngle ? 0 : undefined}
+            aria-label={`True North ${Math.round(northAngleDegrees)} degrees`}
+            aria-valuemin={onChangeNorthAngle ? 0 : undefined}
+            aria-valuemax={onChangeNorthAngle ? 359 : undefined}
+            aria-valuenow={onChangeNorthAngle ? Math.round(northAngleDegrees) : undefined}
+            title={
+              onChangeNorthAngle
+                ? `True North: ${Math.round(northAngleDegrees)}° (click to rotate)`
+                : `True North: ${Math.round(northAngleDegrees)}°`
+            }
+            onClick={(event) => {
+              if (!onChangeNorthAngle) return;
+              event.stopPropagation();
+              const rect = event.currentTarget.getBoundingClientRect();
+              const dx = event.clientX - (rect.left + rect.width / 2);
+              const dy = event.clientY - (rect.top + rect.height / 2);
+              if (Math.hypot(dx, dy) < 2) return;
+              const rawDeg = radToDeg(Math.atan2(dx, -dy));
+              const normalized = Math.round(((rawDeg % 360) + 360) % 360) % 360;
+              onChangeNorthAngle(normalized);
+            }}
+            onKeyDown={(event) => {
+              if (!onChangeNorthAngle) return;
+              if (event.key === "ArrowRight" || event.key === "ArrowUp") {
+                event.preventDefault();
+                onChangeNorthAngle((Math.round(northAngleDegrees) + 15) % 360);
+              } else if (event.key === "ArrowLeft" || event.key === "ArrowDown") {
+                event.preventDefault();
+                onChangeNorthAngle((Math.round(northAngleDegrees) + 345) % 360);
+              }
+            }}
+            style={{
+              position: "absolute",
+              top: 10,
+              right: 10,
+              width: 56,
+              height: 56,
+              borderRadius: "50%",
+              background: "rgba(255, 255, 255, 0.92)",
+              border: "1px solid #cbd5e1",
+              boxShadow: "0 2px 8px rgba(15, 23, 42, 0.08)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              cursor: onChangeNorthAngle ? "pointer" : "default",
+              zIndex: 3,
+            }}
+          >
+            <svg width="48" height="48" viewBox="-24 -24 48 48" aria-hidden="true">
+              <circle cx="0" cy="0" r="21" fill="none" stroke="#e2e8f0" strokeWidth="1" />
+              <g transform={`rotate(${northAngleDegrees})`}>
+                <polygon points="0,-16 4.5,2 0,-1 -4.5,2" fill="#dc2626" />
+                <polygon points="0,14 3.5,2 0,-1 -3.5,2" fill="#64748b" />
+                <text x="0" y="-17" fontSize="7" fontWeight="700" textAnchor="middle" fill="#0f172a">
+                  N
+                </text>
+              </g>
+            </svg>
+          </div>
+        )}
       </div>
     </div>
   );

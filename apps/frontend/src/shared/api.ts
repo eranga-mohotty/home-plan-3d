@@ -1,13 +1,21 @@
 import {
+  FloorPlanReferenceSchema,
   ProjectExportEnvelopeSchema,
   ProjectSchema,
+  RoomAreaSchema,
   ScenarioSchema,
   UnitSystemSchema,
+  WallSchema,
+  type FloorPlanMimeType,
+  type FloorPlanReference,
   type ModelSnapshot,
+  type PixelPoint,
   type Project,
   type ProjectExportEnvelope,
+  type RoomArea,
   type Scenario,
   type UnitSystem,
+  type Wall,
 } from "@hometwin/shared-schemas";
 
 export interface HealthResponse {
@@ -50,6 +58,32 @@ export interface UpdateScenarioInput {
 export interface ImportedProjectResult {
   project: Project;
   scenarios: Scenario[];
+}
+
+export interface UploadFloorPlanInput {
+  floorId: string;
+  fileName: string;
+  mimeType: FloorPlanMimeType;
+  dataBase64: string;
+}
+
+export interface CalibrateFloorPlanInput {
+  pixelA: PixelPoint;
+  pixelB: PixelPoint;
+  knownDistanceMeters: number;
+  originPixel?: PixelPoint;
+}
+
+export interface FloorPlanExtractionCandidates {
+  walls: Wall[];
+  rooms: RoomArea[];
+  warnings: string[];
+  confidenceNotes: string[];
+}
+
+export interface FloorPlanExtractionResult {
+  extractorName: string;
+  candidates: FloorPlanExtractionCandidates;
 }
 
 export interface ApiErrorOptions {
@@ -176,6 +210,45 @@ function parseImportedProjectResult(payload: unknown, status: number): ImportedP
     parseWithSchema("scenario", s, status, (v) => ScenarioSchema.safeParse(v)),
   );
   return { project, scenarios };
+}
+
+function parseFloorPlanList(payload: unknown, status: number): FloorPlanReference[] {
+  if (!Array.isArray(payload)) {
+    throw invalidResponseError(status, "Expected an array of floor plan references");
+  }
+  return payload.map((item) =>
+    parseWithSchema("floor plan reference", item, status, (v) => FloorPlanReferenceSchema.safeParse(v)),
+  );
+}
+
+function parseStringArray(value: unknown, status: number, label: string): string[] {
+  if (!Array.isArray(value) || value.some((item) => typeof item !== "string")) {
+    throw invalidResponseError(status, `Expected string array for ${label}`);
+  }
+  return value as string[];
+}
+
+function parseFloorPlanExtractionResult(payload: unknown, status: number): FloorPlanExtractionResult {
+  if (!isRecord(payload) || !isNonEmptyString(payload.extractorName) || !isRecord(payload.candidates)) {
+    throw invalidResponseError(status, "Invalid floor plan extraction response payload");
+  }
+  const { walls, rooms, warnings, confidenceNotes } = payload.candidates;
+  if (!Array.isArray(walls) || !Array.isArray(rooms)) {
+    throw invalidResponseError(status, "Expected walls and rooms arrays in extraction candidates");
+  }
+  return {
+    extractorName: payload.extractorName,
+    candidates: {
+      walls: walls.map((item) =>
+        parseWithSchema("extracted wall", item, status, (v) => WallSchema.safeParse(v)),
+      ),
+      rooms: rooms.map((item) =>
+        parseWithSchema("extracted room", item, status, (v) => RoomAreaSchema.safeParse(v)),
+      ),
+      warnings: parseStringArray(warnings, status, "extraction warnings"),
+      confidenceNotes: parseStringArray(confidenceNotes, status, "extraction confidenceNotes"),
+    },
+  };
 }
 
 async function parseErrorResponse(response: Response): Promise<ApiError> {
@@ -306,6 +379,60 @@ export function createApiClient(options: ApiClientOptions = {}) {
       );
       return parseWithSchema("scenario", data, status, (v) => ScenarioSchema.safeParse(v));
     },
+    getFloorPlanFileUrl(projectId: string, assetId: string): string {
+      return `${baseUrl}/api/projects/${encodeURIComponent(projectId)}/floor-plans/${encodeURIComponent(assetId)}/file`;
+    },
+    async listFloorPlans(projectId: string, signal?: AbortSignal): Promise<FloorPlanReference[]> {
+      const { status, data } = await requestJson(
+        `/api/projects/${encodeURIComponent(projectId)}/floor-plans`,
+        signalInit(signal),
+      );
+      return parseFloorPlanList(data, status);
+    },
+    async uploadFloorPlan(
+      projectId: string,
+      input: UploadFloorPlanInput,
+      signal?: AbortSignal,
+    ): Promise<FloorPlanReference> {
+      const { status, data } = await requestJson(
+        `/api/projects/${encodeURIComponent(projectId)}/floor-plans`,
+        jsonInit("POST", input, signal),
+      );
+      return parseWithSchema("floor plan reference", data, status, (v) =>
+        FloorPlanReferenceSchema.safeParse(v),
+      );
+    },
+    async calibrateFloorPlan(
+      projectId: string,
+      assetId: string,
+      input: CalibrateFloorPlanInput,
+      signal?: AbortSignal,
+    ): Promise<FloorPlanReference> {
+      const { status, data } = await requestJson(
+        `/api/projects/${encodeURIComponent(projectId)}/floor-plans/${encodeURIComponent(assetId)}/calibration`,
+        jsonInit("PATCH", input, signal),
+      );
+      return parseWithSchema("floor plan reference", data, status, (v) =>
+        FloorPlanReferenceSchema.safeParse(v),
+      );
+    },
+    async extractFloorPlanCandidates(
+      projectId: string,
+      assetId: string,
+      signal?: AbortSignal,
+    ): Promise<FloorPlanExtractionResult> {
+      const { status, data } = await requestJson(
+        `/api/projects/${encodeURIComponent(projectId)}/floor-plans/${encodeURIComponent(assetId)}/extract`,
+        jsonInit("POST", {}, signal),
+      );
+      return parseFloorPlanExtractionResult(data, status);
+    },
+    async deleteFloorPlan(projectId: string, assetId: string, signal?: AbortSignal): Promise<void> {
+      await request(
+        `/api/projects/${encodeURIComponent(projectId)}/floor-plans/${encodeURIComponent(assetId)}`,
+        { method: "DELETE", ...signalInit(signal) },
+      );
+    },
   };
 }
 
@@ -323,3 +450,9 @@ export const importProject = (envelope: ProjectExportEnvelope, signal?: AbortSig
 export const listScenarios = (projectId: string, signal?: AbortSignal) => defaultClient.listScenarios(projectId, signal);
 export const getScenario = (projectId: string, scenarioId: string, signal?: AbortSignal) => defaultClient.getScenario(projectId, scenarioId, signal);
 export const updateScenario = (projectId: string, scenarioId: string, patch: UpdateScenarioInput, signal?: AbortSignal) => defaultClient.updateScenario(projectId, scenarioId, patch, signal);
+export const getFloorPlanFileUrl = (projectId: string, assetId: string) => defaultClient.getFloorPlanFileUrl(projectId, assetId);
+export const listFloorPlans = (projectId: string, signal?: AbortSignal) => defaultClient.listFloorPlans(projectId, signal);
+export const uploadFloorPlan = (projectId: string, input: UploadFloorPlanInput, signal?: AbortSignal) => defaultClient.uploadFloorPlan(projectId, input, signal);
+export const calibrateFloorPlan = (projectId: string, assetId: string, input: CalibrateFloorPlanInput, signal?: AbortSignal) => defaultClient.calibrateFloorPlan(projectId, assetId, input, signal);
+export const extractFloorPlanCandidates = (projectId: string, assetId: string, signal?: AbortSignal) => defaultClient.extractFloorPlanCandidates(projectId, assetId, signal);
+export const deleteFloorPlan = (projectId: string, assetId: string, signal?: AbortSignal) => defaultClient.deleteFloorPlan(projectId, assetId, signal);

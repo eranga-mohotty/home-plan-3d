@@ -38,6 +38,21 @@ CREATE TABLE IF NOT EXISTS scenarios (
 );
 
 CREATE INDEX IF NOT EXISTS idx_scenarios_project_id ON scenarios(project_id);
+
+CREATE TABLE IF NOT EXISTS assets (
+  id TEXT PRIMARY KEY,
+  project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  floor_id TEXT NOT NULL,
+  file_name TEXT NOT NULL,
+  mime_type TEXT NOT NULL CHECK (mime_type IN ('image/png', 'image/jpeg')),
+  size_bytes INTEGER NOT NULL,
+  storage_key TEXT NOT NULL UNIQUE,
+  data_json TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_assets_project_id ON assets(project_id);
 `;
 
 export function initDatabase(dbPath: string): DatabaseConnection {

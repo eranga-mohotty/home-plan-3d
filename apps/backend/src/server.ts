@@ -1,14 +1,17 @@
-import { resolve } from "node:path";
+import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { SCHEMA_VERSION } from "@hometwin/shared-schemas";
 import Fastify, { type FastifyInstance } from "fastify";
 import type { Kysely } from "kysely";
+import { floorplanRoutes } from "./api/floorplans.routes.js";
 import { projectRoutes } from "./api/projects.routes.js";
 import { scenarioRoutes } from "./api/scenarios.routes.js";
 import {
   initDatabase,
   type HomeTwinDatabase,
 } from "./infrastructure/db/index.js";
+import type { IPlanExtractor } from "./infrastructure/plan-extractor/index.js";
+import { AssetStorage } from "./infrastructure/storage/index.js";
 
 const DEFAULT_PORT = 3001;
 const DEFAULT_HOST = "127.0.0.1";
@@ -26,6 +29,12 @@ export interface BuildServerOptions {
   dbPath?: string;
   /** Externally managed Kysely instance; caller is responsible for closing it. */
   db?: Kysely<HomeTwinDatabase>;
+  /** Root directory for local floor-plan asset storage (defaults next to dbPath or ./data). */
+  storageRootDir?: string;
+  /** Optional injected AssetStorage instance. Pass storageRootDir to match when using custom extractors. */
+  assetStorage?: AssetStorage;
+  /** Optional injected plan extractor (defaults to StubPlanExtractor). */
+  planExtractor?: IPlanExtractor;
 }
 
 export function buildServer(options: BuildServerOptions = {}): FastifyInstance {
@@ -45,6 +54,15 @@ export function buildServer(options: BuildServerOptions = {}): FastifyInstance {
     });
   }
 
+  const storageRootDir =
+    options.storageRootDir !== undefined
+      ? resolve(options.storageRootDir)
+      : options.dbPath && options.dbPath !== ":memory:"
+        ? dirname(resolve(options.dbPath))
+        : resolve(process.cwd(), "data");
+  const assetStorage =
+    options.assetStorage ?? new AssetStorage({ rootDir: storageRootDir });
+
   server.get<{ Reply: HealthResponse }>("/api/health", async () => ({
     status: "ok",
     service: "@hometwin/backend",
@@ -54,6 +72,14 @@ export function buildServer(options: BuildServerOptions = {}): FastifyInstance {
 
   server.register(projectRoutes, { db });
   server.register(scenarioRoutes, { db });
+  server.register(floorplanRoutes, {
+    db,
+    assetStorage,
+    storageRootDir,
+    ...(options.planExtractor !== undefined
+      ? { planExtractor: options.planExtractor }
+      : {}),
+  });
 
   return server;
 }

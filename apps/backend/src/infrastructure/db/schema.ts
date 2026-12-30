@@ -1,4 +1,8 @@
-import type { ScenarioStatus, UnitSystem } from "@hometwin/shared-schemas";
+import type {
+  FloorPlanMimeType,
+  ScenarioStatus,
+  UnitSystem,
+} from "@hometwin/shared-schemas";
 import type { Insertable, Selectable, Updateable } from "kysely";
 
 export interface ProjectsTable {
@@ -23,9 +27,23 @@ export interface ScenariosTable {
   updated_at: string;
 }
 
+export interface AssetsTable {
+  id: string;
+  project_id: string;
+  floor_id: string;
+  file_name: string;
+  mime_type: FloorPlanMimeType;
+  size_bytes: number;
+  storage_key: string;
+  data_json: string;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface HomeTwinDatabase {
   projects: ProjectsTable;
   scenarios: ScenariosTable;
+  assets: AssetsTable;
 }
 
 export type ProjectRow = Selectable<ProjectsTable>;
@@ -35,3 +53,7 @@ export type ProjectUpdateRow = Updateable<ProjectsTable>;
 export type ScenarioRow = Selectable<ScenariosTable>;
 export type NewScenarioRow = Insertable<ScenariosTable>;
 export type ScenarioUpdateRow = Updateable<ScenariosTable>;
+
+export type AssetRow = Selectable<AssetsTable>;
+export type NewAssetRow = Insertable<AssetsTable>;
+export type AssetUpdateRow = Updateable<AssetsTable>;

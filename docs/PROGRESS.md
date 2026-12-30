@@ -1,8 +1,8 @@
 # HomeTwin — Implementation Progress Checkpoint (`docs/PROGRESS.md`)
 
-**Active Phase:** Phase 2 — Floor-Plan Intake, Calibration & Assisted Tracing  
-**Next Queued Task:** `P2.1`  
-**Last Verified Commit:** `c4c06d7` (`phase-0-complete`; Phase 1 pending tag `phase-1-complete`)
+**Active Phase:** Phase 3 — Scenarios, Command History & Deterministic Geometry Engine  
+**Next Queued Task:** `P3.1`  
+**Last Verified Commit:** `a7e3732` (`phase-1-complete`; Phase 2 pending tag `phase-2-complete`)
 
 ---
 
@@ -21,10 +21,10 @@
 - [x] `P1.5` — Synchronized 3D Viewport, Workspace Shell & Autosave
 
 ### Phase 2 — Floor-Plan Intake, Calibration & Assisted Tracing
-- [ ] `P2.1` — Local Asset Upload API & Security Validation
-- [ ] `P2.2` — Two-Point Scale Calibration Engine & UI
-- [ ] `P2.3` — Tracing Workflow, True North & Provenance Styling
-- [ ] `P2.4` — Assisted Plan Extraction Interface (`IPlanExtractor`)
+- [x] `P2.1` — Local Asset Upload API & Security Validation
+- [x] `P2.2` — Two-Point Scale Calibration Engine & UI
+- [x] `P2.3` — Tracing Workflow, True North & Provenance Styling
+- [x] `P2.4` — Assisted Plan Extraction Interface (`IPlanExtractor`)
 
 ### Phase 3 — Scenarios, Command History & Deterministic Geometry Engine
 - [ ] `P3.1` — Command Engine & Undo/Redo Stack
@@ -108,5 +108,24 @@
   - Phase 3.2 will harden `PATCH /api/projects/:id/scenarios/:sid` with `draft`/`ERR_SCENARIO_READONLY` guards and command operations.
   - `pnpm@12.21.0` forwards literal `--` to Vite; `playwright.config.ts` omits `--` before `--host 127.0.0.1`.
   - Phase 2 prep slices (`P2.1a` storage, `P2.2a` calibration, `P2.4a` plan-extractor) remain uncommitted in working tree pending Phase 2 completion.
+
+### 2026-12-30 — Tasks P2.1–P2.4 (Phase 2 Complete)
+- **Files changed:**
+  - `packages/geometry-core/src/{calibration.ts,calibration.test.ts,index.ts}`
+  - `apps/backend/src/infrastructure/storage/{AssetStorage.ts,AssetStorage.test.ts,index.ts}`
+  - `apps/backend/src/infrastructure/plan-extractor/{IPlanExtractor.ts,StubPlanExtractor.ts,StubPlanExtractor.test.ts,index.ts}`
+  - `apps/backend/src/infrastructure/db/{schema.ts,database.ts,AssetRepository.ts,index.ts}`
+  - `apps/backend/src/api/{floorplans.routes.ts,floorplans.routes.test.ts}` & `apps/backend/src/server.ts`
+  - `apps/frontend/src/shared/{api.ts,api.test.ts}`
+  - `apps/frontend/src/features/floorplan/{floorPlanModel.ts,floorPlanModel.test.ts,FloorPlanOverlay.tsx,FloorPlanPanel.tsx,FloorPlanPanel.test.tsx,ExtractionReviewModal.tsx,FloorPlan.css,index.ts}`
+  - `apps/frontend/src/features/editor-2d/PlanEditor2D.tsx`, `apps/frontend/src/app/{WorkspaceShell.tsx,WorkspaceShell.test.tsx}`
+  - `tests/e2e/phase2.spec.ts`, `docs/PROGRESS.md`
+- **Commands run:** `pnpm build && pnpm lint && pnpm test`, `pnpm test:e2e`, `pnpm exec eslint tests/e2e/`
+- **Results:** PASS — all 4 workspaces built, ESLint + recursive typecheck passed (0 errors/warnings), Vitest passed (`25/25` test files, `133/133` tests), Playwright E2E #1 + #2 passed (`2/2` in 21.1s, 0 console errors, 0 page errors).
+- **Known issues / notes:**
+  - `locked` (not `isLocked`) used per canonical `FloorPlanReferenceSchema`.
+  - Follow-up note: wire `assetStorage.deleteProjectAssets(id)` into `DELETE /api/projects/:id` for disk cleanup alongside SQLite FK cascade.
+  - Floor-plan opacity/lock sliders persist in client session state (no PATCH endpoint yet for those two fields).
+  - Pre-completed Phase 3/5/6 pure math files (`commands`, `collision`, `solar`, `materials`, `cut-list`) stay uncommitted for their respective phase commits.
 
 

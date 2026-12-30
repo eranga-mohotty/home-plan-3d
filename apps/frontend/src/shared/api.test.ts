@@ -3,18 +3,24 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import rawRectRoom from "../../../../samples/rect-room.hometwin.json";
 import {
   ApiError,
+  calibrateFloorPlan,
   createApiClient,
   createProject,
+  deleteFloorPlan,
   deleteProject,
   exportProject,
+  extractFloorPlanCandidates,
+  getFloorPlanFileUrl,
   getHealth,
   getProject,
   getScenario,
   importProject,
+  listFloorPlans,
   listProjects,
   listScenarios,
   updateProject,
   updateScenario,
+  uploadFloorPlan,
 } from "./api";
 
 const sampleEnvelope = ProjectExportEnvelopeSchema.parse(rawRectRoom);
@@ -223,6 +229,107 @@ describe("shared api client", () => {
       status: 200,
     });
     await expect(getScenario(baseScenario.projectId, baseScenario.id)).rejects.toMatchObject({
+      code: "ERR_INVALID_RESPONSE",
+      status: 200,
+    });
+  });
+
+  it("handles floor-plan list, upload, file URL, calibration, extraction, and delete", async () => {
+    const baseAsset = {
+      id: "plan-1",
+      floorId: "floor-ground",
+      fileName: "ground.png",
+      mimeType: "image/png" as const,
+      widthPx: 1000,
+      heightPx: 800,
+      storageKey: "projects/p1/ground.png",
+      opacity: 0.65,
+      locked: false,
+      calibration: null,
+    };
+    const calibratedAsset = {
+      ...baseAsset,
+      calibration: {
+        pixelA: { u: 0, v: 0 },
+        pixelB: { u: 200, v: 0 },
+        knownDistanceMeters: 4,
+        metersPerPixel: 0.02,
+        originPixel: { u: 0, v: 0 },
+        calibratedAt: "2026-12-30T00:00:00.000Z",
+      },
+    };
+    const sampleWall = sampleScenarios[0]?.snapshot.walls[0];
+    if (!sampleWall) {
+      throw new Error("Missing sample wall");
+    }
+    const inferredWall = {
+      ...sampleWall,
+      id: "wall-inf-1",
+      openings: [],
+      measurement: {
+        sourceType: "inferred" as const,
+        verifiedByUser: false,
+        updatedAt: "2026-12-30T00:00:00.000Z",
+      },
+    };
+    const extraction = {
+      extractorName: "StubPlanExtractor",
+      candidates: {
+        walls: [inferredWall],
+        rooms: [],
+        warnings: ["Verify dimensions on site"],
+        confidenceNotes: ["Stub output"],
+      },
+    };
+
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(jsonResponse([baseAsset]))
+      .mockResolvedValueOnce(jsonResponse(baseAsset, 201))
+      .mockResolvedValueOnce(jsonResponse(calibratedAsset))
+      .mockResolvedValueOnce(jsonResponse(extraction))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }))
+      .mockResolvedValueOnce(jsonResponse({ extractorName: "Bad", candidates: { walls: "nope", rooms: [] } }));
+
+    expect(getFloorPlanFileUrl("proj/1", "asset/2")).toBe(
+      "/api/projects/proj%2F1/floor-plans/asset%2F2/file",
+    );
+
+    const list = await listFloorPlans("proj/1");
+    expect(list).toEqual([baseAsset]);
+    expect(fetchMock.mock.calls[0]?.[0]).toBe("/api/projects/proj%2F1/floor-plans");
+
+    const uploaded = await uploadFloorPlan("proj/1", {
+      floorId: "floor-ground",
+      fileName: "ground.png",
+      mimeType: "image/png",
+      dataBase64: "iVBORw0KGgo=",
+    });
+    expect(uploaded).toEqual(baseAsset);
+    expect(fetchMock.mock.calls[1]?.[1]).toMatchObject({
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+    });
+
+    const calibrated = await calibrateFloorPlan("proj/1", "plan-1", {
+      pixelA: { u: 0, v: 0 },
+      pixelB: { u: 200, v: 0 },
+      knownDistanceMeters: 4,
+      originPixel: { u: 0, v: 0 },
+    });
+    expect(calibrated.calibration?.metersPerPixel).toBeCloseTo(0.02, 6);
+    expect(fetchMock.mock.calls[2]?.[0]).toBe("/api/projects/proj%2F1/floor-plans/plan-1/calibration");
+    expect(fetchMock.mock.calls[2]?.[1]).toMatchObject({ method: "PATCH" });
+
+    const extracted = await extractFloorPlanCandidates("proj/1", "plan-1");
+    expect(extracted).toEqual(extraction);
+    expect(fetchMock.mock.calls[3]?.[0]).toBe("/api/projects/proj%2F1/floor-plans/plan-1/extract");
+    expect(fetchMock.mock.calls[3]?.[1]).toMatchObject({ method: "POST" });
+
+    await expect(deleteFloorPlan("proj/1", "plan-1")).resolves.toBeUndefined();
+    expect(fetchMock.mock.calls[4]?.[1]).toMatchObject({ method: "DELETE" });
+
+    await expect(extractFloorPlanCandidates("proj/1", "plan-1")).rejects.toMatchObject({
       code: "ERR_INVALID_RESPONSE",
       status: 200,
     });

@@ -1,3 +1,4 @@
+export { AssetRepository } from "./AssetRepository.js";
 export {
   initDatabase,
   type DatabaseConnection,
@@ -10,7 +11,11 @@ export {
 } from "./ProjectRepository.js";
 export { ScenarioRepository } from "./ScenarioRepository.js";
 export type {
+  AssetRow,
+  AssetsTable,
+  AssetUpdateRow,
   HomeTwinDatabase,
+  NewAssetRow,
   NewProjectRow,
   NewScenarioRow,
   ProjectRow,

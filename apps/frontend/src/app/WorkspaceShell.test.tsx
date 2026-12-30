@@ -69,6 +69,46 @@ function makeMockApi() {
       };
       return storedScenario;
     }),
+    getFloorPlanFileUrl: vi.fn((projectId, assetId) => `/api/projects/${projectId}/floor-plans/${assetId}/file`),
+    listFloorPlans: vi.fn(async () => []),
+    uploadFloorPlan: vi.fn(async (_projectId, input) => ({
+      id: "plan-mock-1",
+      floorId: input.floorId,
+      fileName: input.fileName,
+      mimeType: input.mimeType,
+      widthPx: 800,
+      heightPx: 600,
+      storageKey: "projects/mock/plan.png",
+      opacity: 0.65,
+      locked: false,
+      calibration: null,
+    })),
+    calibrateFloorPlan: vi.fn(async (_projectId, assetId, input) => ({
+      id: assetId,
+      floorId: storedScenario.snapshot.floors[0]?.id ?? "floor-1",
+      fileName: "plan.png",
+      mimeType: "image/png" as const,
+      widthPx: 800,
+      heightPx: 600,
+      storageKey: "projects/mock/plan.png",
+      opacity: 0.65,
+      locked: false,
+      calibration: {
+        pixelA: input.pixelA,
+        pixelB: input.pixelB,
+        knownDistanceMeters: input.knownDistanceMeters,
+        metersPerPixel:
+          input.knownDistanceMeters /
+          Math.hypot(input.pixelB.u - input.pixelA.u, input.pixelB.v - input.pixelA.v),
+        originPixel: input.originPixel ?? { u: 0, v: 0 },
+        calibratedAt: "2026-12-30T00:00:00.000Z",
+      },
+    })),
+    extractFloorPlanCandidates: vi.fn(async () => ({
+      extractorName: "StubPlanExtractor",
+      candidates: { walls: [], rooms: [], warnings: [], confidenceNotes: [] },
+    })),
+    deleteFloorPlan: vi.fn(async () => undefined),
   };
 
   return { api, getScenario: () => storedScenario };
