@@ -1,6 +1,7 @@
 import {
   ProjectExportEnvelopeSchema,
   type FloorPlanReference,
+  type GeoLocation,
   type MeasurementSourceType,
   type ModelSnapshot,
   type Opening,
@@ -54,6 +55,11 @@ import {
   undoHistory,
 } from "../features/scenarios";
 import {
+  computeSunStudyState,
+  DEFAULT_SUN_STUDY_DATE,
+  SunStudyPanel,
+} from "../features/sun-study";
+import {
   type ApiClient,
   applyScenarioOperation,
   approveScenario,
@@ -91,14 +97,14 @@ import {
   replacePlanFloor,
   updateEntityProvenance,
 } from "../shared/workspaceModel";
-import { SceneRoot } from "../three";
+import { SceneRoot, SunRig } from "../three";
 import { HierarchyPanel } from "./HierarchyPanel";
 import { InspectorPanel } from "./InspectorPanel";
 import "./WorkspaceShell.css";
 
 type HealthState = "checking" | "online" | "offline";
 type ViewMode = "2d" | "split" | "3d";
-type LeftSidebarTab = "model" | "floorplan";
+type LeftSidebarTab = "model" | "floorplan" | "sun";
 type SampleKey = "rect-room" | "pool-patio";
 
 export type WorkspaceApiClient = Pick<
@@ -155,6 +161,7 @@ const DEFAULT_API_CLIENT: WorkspaceApiClient = {
 };
 
 const AUTOSAVE_DELAY_MS = 400;
+const INITIAL_SUN_STUDY_MINUTES = 720;
 
 function toSummary(project: Project): ProjectSummary {
   return {
@@ -260,6 +267,9 @@ export function WorkspaceShell({ apiClient }: WorkspaceShellProps) {
   const [scenarioError, setScenarioError] = useState<string | null>(null);
   const [draftSyncStatus, setDraftSyncStatus] = useState<AutosaveStatus>("idle");
   const [draftSyncError, setDraftSyncError] = useState<string | null>(null);
+  const [sunDate, setSunDate] = useState<string>(DEFAULT_SUN_STUDY_DATE);
+  const [sunMinutes, setSunMinutes] = useState<number>(INITIAL_SUN_STUDY_MINUTES);
+  const [sunStudyEnabled, setSunStudyEnabled] = useState(false);
 
   const activeRequestRef = useRef(0);
   const draftOpsQueueRef = useRef<Promise<void>>(Promise.resolve());
@@ -420,6 +430,32 @@ export function WorkspaceShell({ apiClient }: WorkspaceShellProps) {
   }, [activeScenario, comparisonBaseScenario, isDraftScenario]);
   const displayedDiff = serverDiff ?? localDiff;
 
+  const projectLocation = workspace?.project.location ?? null;
+  const projectNorthAngle = workspace?.project.northAngleDegrees ?? 0;
+  const sunState = useMemo(
+    () =>
+      computeSunStudyState({
+        location: projectLocation,
+        date: sunDate,
+        minutes: sunMinutes,
+        northAngleDegrees: projectNorthAngle,
+      }),
+    [projectLocation, projectNorthAngle, sunDate, sunMinutes],
+  );
+  const activeSunResult =
+    sunState.result && (leftTab === "sun" || sunStudyEnabled) ? sunState.result : null;
+  const sunSlot = useMemo(
+    () =>
+      activeSunResult ? (
+        <SunRig
+          sunVector3D={activeSunResult.sunVector3D}
+          isDaylight={activeSunResult.isDaylight}
+          elevationDeg={activeSunResult.elevationDeg}
+        />
+      ) : undefined,
+    [activeSunResult],
+  );
+
   const projectMeta = useMemo(
     () =>
       workspace
@@ -427,6 +463,7 @@ export function WorkspaceShell({ apiClient }: WorkspaceShellProps) {
             name: workspace.project.name,
             displayUnitSystem: workspace.project.displayUnitSystem,
             northAngleDegrees: workspace.project.northAngleDegrees,
+            location: workspace.project.location,
           }
         : null,
     [workspace],
@@ -586,6 +623,7 @@ export function WorkspaceShell({ apiClient }: WorkspaceShellProps) {
       setWorkspace(loaded);
       setSelectedEntity(null);
       setAssistantOpen(false);
+      setSunStudyEnabled(false);
       resetScenarioUi(true);
       await refreshFloorPlans(loaded.project.id, requestSeq);
     } catch (error) {
@@ -615,6 +653,7 @@ export function WorkspaceShell({ apiClient }: WorkspaceShellProps) {
       setWorkspace({ project: created, scenarios });
       setSelectedEntity(null);
       setAssistantOpen(false);
+      setSunStudyEnabled(false);
       resetScenarioUi(true);
       resetFloorPlanUi([]);
     } catch (error) {
@@ -641,6 +680,7 @@ export function WorkspaceShell({ apiClient }: WorkspaceShellProps) {
       setWorkspace({ project: imported.project, scenarios: imported.scenarios });
       setSelectedEntity(null);
       setAssistantOpen(false);
+      setSunStudyEnabled(false);
       resetScenarioUi(true);
       await refreshFloorPlans(imported.project.id, requestSeq);
     } catch (error) {
@@ -668,12 +708,16 @@ export function WorkspaceShell({ apiClient }: WorkspaceShellProps) {
   };
 
   const updateProjectFields = (
-    patch: Partial<Pick<Project, "name" | "displayUnitSystem" | "northAngleDegrees">>,
+    patch: Partial<Pick<Project, "name" | "displayUnitSystem" | "northAngleDegrees" | "location">>,
   ) => {
     if (!workspace) return;
     const nextProject = { ...workspace.project, ...patch, updatedAt: new Date().toISOString() };
     setWorkspace({ ...workspace, project: nextProject });
     setProjects((prev) => prev.map((p) => (p.id === nextProject.id ? toSummary(nextProject) : p)));
+  };
+
+  const handleUpdateLocation = (location: GeoLocation) => {
+    updateProjectFields({ location });
   };
 
   const commitFloorChange = useCallback(
@@ -1364,12 +1408,13 @@ export function WorkspaceShell({ apiClient }: WorkspaceShellProps) {
                 className="ht-ws-segmented"
                 role="tablist"
                 aria-label="Sidebar mode"
-                style={{ width: "100%", display: "grid", gridTemplateColumns: "1fr 1fr" }}
+                style={{ width: "100%", display: "grid", gridTemplateColumns: "1fr 1.35fr 1.15fr" }}
               >
                 <button
                   type="button"
                   role="tab"
                   className={`ht-ws-seg-btn${leftTab === "model" ? " ht-ws-seg-btn-active" : ""}`}
+                  style={{ padding: "0 4px", whiteSpace: "nowrap" }}
                   aria-selected={leftTab === "model"}
                   onClick={() => setLeftTab("model")}
                 >
@@ -1379,10 +1424,21 @@ export function WorkspaceShell({ apiClient }: WorkspaceShellProps) {
                   type="button"
                   role="tab"
                   className={`ht-ws-seg-btn${leftTab === "floorplan" ? " ht-ws-seg-btn-active" : ""}`}
+                  style={{ padding: "0 4px", whiteSpace: "nowrap" }}
                   aria-selected={leftTab === "floorplan"}
                   onClick={() => setLeftTab("floorplan")}
                 >
                   Floor Plan{hasUncalibratedPlan ? " •" : ""}
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  className={`ht-ws-seg-btn${leftTab === "sun" ? " ht-ws-seg-btn-active" : ""}`}
+                  style={{ padding: "0 4px", whiteSpace: "nowrap" }}
+                  aria-selected={leftTab === "sun"}
+                  onClick={() => setLeftTab("sun")}
+                >
+                  Sun Study
                 </button>
               </div>
             </div>
@@ -1397,7 +1453,7 @@ export function WorkspaceShell({ apiClient }: WorkspaceShellProps) {
                 onAddObject={handleAddObject}
                 readOnly={isReadOnlyScenario}
               />
-            ) : (
+            ) : leftTab === "floorplan" ? (
               <aside className="ht-panel" aria-label="Floor plan manager" style={{ flex: 1 }}>
                 <FloorPlanPanel
                   assets={floorPlans}
@@ -1425,6 +1481,40 @@ export function WorkspaceShell({ apiClient }: WorkspaceShellProps) {
                   onExtractCandidates={handleExtractCandidates}
                   onDeleteAsset={handleDeleteFloorPlan}
                   onClearError={() => setFloorPlanError(null)}
+                />
+              </aside>
+            ) : (
+              <aside className="ht-panel" aria-label="Sun study manager" style={{ flex: 1 }}>
+                <label
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "6px",
+                    padding: "8px 12px",
+                    borderBottom: "1px solid #e2e8f0",
+                    background: "#f8fafc",
+                    fontSize: "11px",
+                    fontWeight: 600,
+                    color: "#334155",
+                    cursor: workspace.project.location ? "pointer" : "not-allowed",
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={sunStudyEnabled}
+                    disabled={!workspace.project.location}
+                    onChange={(e) => setSunStudyEnabled(e.target.checked)}
+                  />
+                  Keep sun lighting on across tabs
+                </label>
+                <SunStudyPanel
+                  location={workspace.project.location}
+                  northAngleDegrees={workspace.project.northAngleDegrees}
+                  date={sunDate}
+                  minutes={sunMinutes}
+                  onDateChange={setSunDate}
+                  onMinutesChange={setSunMinutes}
+                  onLocationChange={handleUpdateLocation}
                 />
               </aside>
             )}
@@ -1470,6 +1560,7 @@ export function WorkspaceShell({ apiClient }: WorkspaceShellProps) {
                   selectedEntity={selectedEntity}
                   onSelectEntity={setSelectedEntity}
                   ghostObjects={ghostObjects}
+                  sunSlot={sunSlot}
                 />
               </div>
             )}

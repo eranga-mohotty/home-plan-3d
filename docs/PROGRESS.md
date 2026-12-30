@@ -1,8 +1,8 @@
 # HomeTwin — Implementation Progress Checkpoint (`docs/PROGRESS.md`)
 
-**Active Phase:** Phase 5 — Sun Position & Shadow Study  
-**Next Queued Task:** `P5.2` (wire `SunRig` + `SunStudyPanel` into `WorkspaceShell`)  
-**Last Verified Commit:** `759bc3b` (`phase-3-complete`; Phase 4 pending tag `phase-4-complete`)
+**Active Phase:** Phase 6 — Material Estimates & 1D Board Cut Lists  
+**Next Queued Task:** `P6.3` (mount `MaterialsPanel` + Playwright E2E #6)  
+**Last Verified Commit:** `19ed17e` (`phase-4-complete`; Phase 5 pending tag `phase-5-complete`)
 
 ---
 
@@ -39,9 +39,9 @@
 - [x] `P4.4` — Assistant Sidebar UI & Tool Audit Log
 
 ### Phase 5 — Sun Position & Shadow Study
-- [ ] `P5.1` — Deterministic Solar Engine (`astronomy-engine`)
-- [ ] `P5.2` — 3D Sun Rig, Shadow Maps & Time Scrubber UI
-- [ ] `P5.3` — Register Solar Tools in `ToolDispatcher`
+- [x] `P5.1` — Deterministic Solar Engine (`astronomy-engine`)
+- [x] `P5.2` — 3D Sun Rig, Shadow Maps & Time Scrubber UI
+- [x] `P5.3` — Register Solar Tools in `ToolDispatcher`
 
 ### Phase 6 — Material Estimates & 1D Board Cut Lists
 - [ ] `P6.1` — Surface & Linear Quantity Engine
@@ -160,5 +160,20 @@
   - `FakeAssistantProvider.createDefaultRenovationScript` uses older tool names (`create_scenario`, `add_object`); `AssistantService` builds its own script aligned to `ToolDispatcher` (`create_scenario_draft`, `apply_scenario_operations`).
   - Privacy gate verified end-to-end in E2E #5 (`403 ERR_PRIVACY_BLOCKED` for remote provider with opt-in unchecked).
   - Pre-completed Phase 5/6 slices (`solar`, `SunRig`, `sun-study`, `materials`, `cut-list`, `TEST_FIXTURES_SPEC.md` Sydney row fix) remain uncommitted for Phases 5 & 6 commits.
+
+### 2026-12-30 — Tasks P5.1–P5.3 (Phase 5 Complete)
+- **Files changed:**
+  - `docs/TEST_FIXTURES_SPEC.md` (amended Sydney `2026-12-21T13:00` AEDT azimuth to exact `351.2° ± 1°` ephemeris + noted `12:53` solar transit)
+  - `packages/geometry-core/src/{solar.ts,solar.test.ts,index.ts}`
+  - `apps/frontend/src/three/{SunRig.tsx,SceneRoot.tsx,index.ts}`
+  - `apps/frontend/src/features/sun-study/{sunStudyModel.ts,sunStudyModel.test.ts,SunStudyPanel.tsx,SunStudyPanel.test.tsx,SunStudy.css,index.ts}`
+  - `apps/frontend/src/app/{WorkspaceShell.tsx,WorkspaceShell.test.tsx}`
+  - `docs/PROGRESS.md`
+- **Commands run:** `pnpm build && pnpm lint && pnpm test`
+- **Results:** PASS — all 4 workspaces built, ESLint + recursive typecheck clean (0 errors/warnings), Vitest passed (`42/42` test files, `275/275` tests — includes pre-built Phase 6 unit/UI tests).
+- **Known issues / notes:**
+  - Solar tools (`calculate_sun_position`, `calculate_shadow_preview`) were already registered and tested in `ToolDispatcher.ts` in Phase 4.
+  - `SunRig` controls day/night ambient dimming cleanly when mounted inside `SceneRoot.sunSlot` (`PCFShadowMap` via `<Canvas shadows="percentage">`).
+  - Pre-completed Phase 6 slices (`materials*`, `cut-list*`, `features/materials/`) remain uncommitted for Phase 6 commit.
 
 

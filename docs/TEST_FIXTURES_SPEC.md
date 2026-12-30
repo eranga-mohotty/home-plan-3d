@@ -76,7 +76,7 @@ Validate `calculateSunPosition` against authoritative ephemeris values (toleranc
 | Case | Location & Timezone | Local Date/Time | `northAngleDegrees` | Expected Behavior |
 |---|---|---|---|---|
 | Northern Summer Noon | London `(51.5074, -0.1278)`, `Europe/London` (BST = UTC+1) | `2026-06-21T13:00` | `0` | `isDaylight: true`, `azimuthDeg ≈ 179° ± 2°` (Due South), `elevationDeg ≈ 61.9° ± 0.5°` |
-| Southern Summer Noon | Sydney `(-33.8688, 151.2093)`, `Australia/Sydney` (AEDT = UTC+11) | `2026-12-21T13:00` | `0` | `isDaylight: true`, `azimuthDeg ≈ 355°..5°` (Due North), `elevationDeg ≈ 79.5° ± 0.5°` |
+| Southern Summer Noon | Sydney `(-33.8688, 151.2093)`, `Australia/Sydney` (AEDT = UTC+11) | `2026-12-21T13:00` | `0` | `isDaylight: true`, `azimuthDeg ≈ 351.2° ± 1°` (~7 min post-transit near zenith; solar transit at `12:53` is `az ≈ 0.0°`), `elevationDeg ≈ 79.5° ± 0.5°` |
 | Equatorial Midday | Colombo `(6.9271, 79.8612)`, `Asia/Colombo` (UTC+5:30) | `2026-04-06T12:15` | `0` | `isDaylight: true`, `elevationDeg > 85°` (near zenith) |
 | Midnight Check | London `(51.5074, -0.1278)`, `Europe/London` | `2026-01-15T00:30` | `0` | `isDaylight: false`, `elevationDeg < -50°` |
 | North Rotation Check | Any daylight case with `Az = 90°`, `El = 0°` | — | `90°` | `sunVector3D` points `(0, 0, +1)` (rotated 90° CW from East to Plan Down) |

@@ -182,23 +182,25 @@ function SceneContents({
     <>
       <color attach="background" args={["#e8edf2"]} />
       <OrbitCameraRig target={target} orbit={orbit} />
-      <ambientLight intensity={sunSlot ? 0.25 : 0.45} />
-      <hemisphereLight args={["#f7fafc", "#cbd5e1", sunSlot ? 0.35 : 0.55]} />
       {sunSlot ?? (
-        <directionalLight
-          position={[bounds.centerXZ.x + shadowExtent, shadowExtent * 1.15, bounds.centerXZ.z + shadowExtent * 0.85]}
-          intensity={1.25}
-          castShadow={!disableShadows}
-          shadow-mapSize-width={2048}
-          shadow-mapSize-height={2048}
-          shadow-camera-near={1}
-          shadow-camera-far={Math.max(60, shadowExtent * 6)}
-          shadow-camera-left={-shadowExtent}
-          shadow-camera-right={shadowExtent}
-          shadow-camera-top={shadowExtent}
-          shadow-camera-bottom={-shadowExtent}
-          shadow-bias={-0.0005}
-        />
+        <>
+          <ambientLight intensity={0.45} />
+          <hemisphereLight args={["#f7fafc", "#cbd5e1", 0.55]} />
+          <directionalLight
+            position={[bounds.centerXZ.x + shadowExtent, shadowExtent * 1.15, bounds.centerXZ.z + shadowExtent * 0.85]}
+            intensity={1.25}
+            castShadow={!disableShadows}
+            shadow-mapSize-width={2048}
+            shadow-mapSize-height={2048}
+            shadow-camera-near={1}
+            shadow-camera-far={Math.max(60, shadowExtent * 6)}
+            shadow-camera-left={-shadowExtent}
+            shadow-camera-right={shadowExtent}
+            shadow-camera-top={shadowExtent}
+            shadow-camera-bottom={-shadowExtent}
+            shadow-bias={-0.0005}
+          />
+        </>
       )}
 
       <mesh

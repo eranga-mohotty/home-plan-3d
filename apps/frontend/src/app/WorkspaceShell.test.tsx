@@ -2,6 +2,7 @@
 import { applyOperation, computeSnapshotDiff } from "@hometwin/geometry-core";
 import { GeometryTypeSchema, type Project, type Scenario } from "@hometwin/shared-schemas";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createDefaultProjectDraft } from "../shared/workspaceModel";
 import { WorkspaceShell, type WorkspaceApiClient } from "./WorkspaceShell";
@@ -11,19 +12,41 @@ vi.mock("../three", () => ({
     floor,
     selectedEntity,
     ghostObjects,
+    sunSlot,
   }: {
     floor: { rooms: unknown[]; walls: unknown[]; objects: unknown[] };
     selectedEntity: { kind: string; id: string } | null;
     ghostObjects?: { existing: unknown[]; proposed: unknown[] };
+    sunSlot?: ReactNode;
   }) => (
     <div
       data-testid="scene-root-mock"
       data-selected={selectedEntity ? `${selectedEntity.kind}:${selectedEntity.id}` : "none"}
       data-ghost-existing={ghostObjects?.existing.length ?? 0}
       data-ghost-proposed={ghostObjects?.proposed.length ?? 0}
+      data-has-sun={sunSlot ? "true" : "false"}
     >
       3D:{floor.rooms.length}r/{floor.walls.length}w/{floor.objects.length}o
+      {sunSlot}
     </div>
+  ),
+  SunRig: ({
+    sunVector3D,
+    isDaylight,
+    elevationDeg,
+  }: {
+    sunVector3D: { x: number; y: number; z: number };
+    isDaylight: boolean;
+    elevationDeg?: number;
+  }) => (
+    <div
+      data-testid="sun-rig-mock"
+      data-daylight={String(isDaylight)}
+      data-sun-x={sunVector3D.x.toFixed(4)}
+      data-sun-y={sunVector3D.y.toFixed(4)}
+      data-sun-z={sunVector3D.z.toFixed(4)}
+      data-elevation={elevationDeg !== undefined ? elevationDeg.toFixed(2) : ""}
+    />
   ),
 }));
 
@@ -436,5 +459,84 @@ describe("WorkspaceShell", () => {
     expect(screen.getByTestId("scenario-status-badge").textContent).toBe("Draft");
     expect(within(dialog).getByText(/AI Pergola Proposal/)).toBeTruthy();
     expect(screen.queryByRole("complementary", { name: "AI Assistant" })).toBeNull();
+  });
+
+  it("switches to Sun Study tab, displays disclaimer, edits and autosaves location, scrubs time, and drives SunRig slot", async () => {
+    const { api } = makeMockApi();
+    render(<WorkspaceShell apiClient={api} />);
+
+    await screen.findByText("Welcome to HomeTwin");
+    fireEvent.click(screen.getByRole("button", { name: "Create Project" }));
+    await screen.findByRole("complementary", { name: "Scene hierarchy" });
+
+    fireEvent.click(screen.getByRole("tab", { name: "Sun Study" }));
+    const sunAside = screen.getByRole("complementary", { name: "Sun study manager" });
+
+    // Disclaimer is visibly rendered and default date/time are set to 2026-06-21 12:00
+    expect(within(sunAside).getByRole("note", { name: "Shadow preview disclaimer" }).textContent).toContain(
+      "Geometric shadow preview only",
+    );
+    expect((within(sunAside).getByLabelText("Date") as HTMLInputElement).value).toBe("2026-06-21");
+    expect(within(sunAside).getByTestId("sun-local-time").textContent).toBe("12:00");
+    expect(screen.getByTestId("scene-root-mock").getAttribute("data-has-sun")).toBe("false");
+    expect(screen.queryByTestId("sun-rig-mock")).toBeNull();
+
+    // Enter coordinates + timezone and save location
+    fireEvent.change(within(sunAside).getByLabelText("Latitude"), { target: { value: "6.848" } });
+    fireEvent.change(within(sunAside).getByLabelText("Longitude"), { target: { value: "79.9265" } });
+    fireEvent.change(within(sunAside).getByLabelText("IANA Timezone"), {
+      target: { value: "Asia/Colombo" },
+    });
+    fireEvent.change(within(sunAside).getByLabelText("Site Label (optional)"), {
+      target: { value: "Backyard" },
+    });
+    fireEvent.click(within(sunAside).getByRole("button", { name: "Save Location" }));
+
+    expect(screen.getByTestId("scene-root-mock").getAttribute("data-has-sun")).toBe("true");
+    const noonRig = screen.getByTestId("sun-rig-mock");
+    expect(noonRig.getAttribute("data-daylight")).toBe("true");
+    const noonSunX = noonRig.getAttribute("data-sun-x");
+    expect(within(sunAside).getByTestId("sun-azimuth").textContent).not.toBe("—");
+
+    // Scrub time to 07:00 and confirm solar vector updates
+    const timeSlider = within(sunAside).getByLabelText("Local Time");
+    fireEvent.change(timeSlider, { target: { value: "420" } });
+    expect(within(sunAside).getByTestId("sun-local-time").textContent).toBe("07:00");
+    expect(screen.getByTestId("sun-rig-mock").getAttribute("data-sun-x")).not.toBe(noonSunX);
+
+    // Scrub to 19:30 (below horizon) and verify SunRig dims to night mode
+    fireEvent.change(timeSlider, { target: { value: "1170" } });
+    expect(within(sunAside).getByTestId("sun-local-time").textContent).toBe("19:30");
+    expect(screen.getByTestId("sun-rig-mock").getAttribute("data-daylight")).toBe("false");
+    expect(within(sunAside).getByText("Below Horizon")).toBeTruthy();
+
+    // Debounced autosave persists location via updateProject
+    await waitFor(
+      () => {
+        expect(api.updateProject).toHaveBeenCalledWith(
+          expect.any(String),
+          expect.objectContaining({
+            location: {
+              latitude: 6.848,
+              longitude: 79.9265,
+              ianaTimezone: "Asia/Colombo",
+              label: "Backyard",
+            },
+          }),
+          expect.any(AbortSignal),
+        );
+      },
+      { timeout: 1500 },
+    );
+
+    // Cross-tab persistence toggle controls whether SunRig stays mounted on Model tab
+    fireEvent.click(screen.getByRole("tab", { name: "Model" }));
+    expect(screen.getByTestId("scene-root-mock").getAttribute("data-has-sun")).toBe("false");
+
+    fireEvent.click(screen.getByRole("tab", { name: "Sun Study" }));
+    const keepToggle = screen.getByLabelText("Keep sun lighting on across tabs");
+    fireEvent.click(keepToggle);
+    fireEvent.click(screen.getByRole("tab", { name: "Model" }));
+    expect(screen.getByTestId("scene-root-mock").getAttribute("data-has-sun")).toBe("true");
   });
 });

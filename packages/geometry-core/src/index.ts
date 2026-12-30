@@ -8,3 +8,4 @@ export * from "./wall-segments.js";
 export * from "./calibration.js";
 export * from "./commands.js";
 export * from "./collision.js";
+export * from "./solar.js";

@@ -1,0 +1,332 @@
+/* Scoped styles for SunStudyPanel matching the HomeTwin light workspace theme */
+
+.ht-sun-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+  color: #17202a;
+}
+
+.ht-sun-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ht-sun-header h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.ht-sun-subtitle {
+  margin: 2px 0 0;
+  font-size: 11px;
+  color: #64748b;
+}
+
+.ht-sun-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+  border: 1px solid #cbd5e1;
+  background: #f1f5f9;
+  color: #334155;
+}
+
+.ht-sun-badge-day {
+  background: #fef3c7;
+  border-color: #fcd34d;
+  color: #92400e;
+}
+
+.ht-sun-badge-night {
+  background: #e0e7ff;
+  border-color: #a5b4fc;
+  color: #3730a3;
+}
+
+.ht-sun-badge-warn {
+  background: #ffedd5;
+  border-color: #fdba74;
+  color: #9a3412;
+}
+
+.ht-sun-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.ht-sun-section:last-child {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.ht-sun-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ht-sun-field label {
+  font-size: 11px;
+  font-weight: 600;
+  color: #334155;
+}
+
+.ht-sun-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ht-sun-time-value {
+  font-size: 13px;
+  font-weight: 700;
+  color: #0f172a;
+  font-variant-numeric: tabular-nums;
+}
+
+.ht-sun-input {
+  width: 100%;
+  padding: 5px 8px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ht-sun-input:focus-visible,
+.ht-sun-range:focus-visible {
+  outline: 2px solid #0284c7;
+  outline-offset: 1px;
+}
+
+.ht-sun-range {
+  width: 100%;
+  accent-color: #d97706;
+}
+
+.ht-sun-range-ticks {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  color: #64748b;
+  font-variant-numeric: tabular-nums;
+}
+
+.ht-sun-presets {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+}
+
+.ht-sun-compass-row {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+}
+
+.ht-sun-compass {
+  width: 120px;
+  height: 120px;
+  display: block;
+}
+
+.ht-sun-compass-ring {
+  fill: #f8fafc;
+  stroke: #cbd5e1;
+  stroke-width: 1.5;
+}
+
+.ht-sun-compass-tick {
+  stroke: #94a3b8;
+  stroke-width: 1.25;
+}
+
+.ht-sun-compass-tick-north {
+  stroke: #dc2626;
+  stroke-width: 2;
+}
+
+.ht-sun-compass-north-line {
+  stroke: #dc2626;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.ht-sun-compass-label {
+  font-size: 9px;
+  font-weight: 700;
+  fill: #475569;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.ht-sun-compass-label-north {
+  fill: #dc2626;
+}
+
+.ht-sun-compass-ray {
+  stroke: #d97706;
+  stroke-width: 2.25;
+  stroke-linecap: round;
+}
+
+.ht-sun-compass-ray-night {
+  stroke: #6366f1;
+  stroke-dasharray: 4 3;
+}
+
+.ht-sun-compass-dot {
+  fill: #f59e0b;
+  stroke: #92400e;
+  stroke-width: 1.25;
+}
+
+.ht-sun-compass-dot-night {
+  fill: #eef2ff;
+  stroke: #4f46e5;
+  stroke-width: 1.5;
+}
+
+.ht-sun-compass-origin {
+  fill: #0f172a;
+}
+
+.ht-sun-metrics {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 6px;
+  margin: 0;
+}
+
+.ht-sun-metric {
+  padding: 5px 8px;
+  border-radius: 6px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+
+.ht-sun-metric dt {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #64748b;
+}
+
+.ht-sun-metric dd {
+  margin: 1px 0 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: #0f172a;
+  font-variant-numeric: tabular-nums;
+  word-break: break-word;
+}
+
+.ht-sun-vector-readout {
+  margin: 0;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  font-size: 10px;
+  color: #334155;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.ht-sun-location-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  font-size: 11px;
+  color: #334155;
+  font-variant-numeric: tabular-nums;
+}
+
+.ht-sun-location-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.ht-sun-location-header strong {
+  color: #0f172a;
+}
+
+.ht-sun-prompt {
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: #fff7ed;
+  border: 1px solid #fdba74;
+  color: #9a3412;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.ht-sun-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.ht-sun-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ht-sun-error {
+  margin: 0;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+  font-size: 11px;
+}
+
+.ht-sun-disclaimer {
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: #fefce8;
+  border: 1px solid #fde047;
+  color: #713f12;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.ht-sun-disclaimer strong {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 11px;
+  color: #854d0e;
+}
+
+@media (max-width: 340px) {
+  .ht-sun-compass-row {
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
+}
