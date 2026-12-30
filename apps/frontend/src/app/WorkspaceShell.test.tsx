@@ -191,6 +191,46 @@ function makeMockApi() {
       candidates: { walls: [], rooms: [], warnings: [], confidenceNotes: [] },
     })),
     deleteFloorPlan: vi.fn(async () => undefined),
+    sendAssistantChat: vi.fn(async () => {
+      const base = getStoredScenario();
+      const nowIso = "2026-12-30T12:00:00.000Z";
+      const aiDraft: Scenario = {
+        id: "draft-ai-1",
+        projectId: storedProject.id,
+        name: "AI Pergola Proposal",
+        baseScenarioId: base.id,
+        status: "draft",
+        snapshot: structuredClone(base.snapshot),
+        operations: [],
+        assumptions: ["Assumed 3.0 m x 2.5 m footprint"],
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      };
+      storedScenarios = [...storedScenarios.filter((s) => s.id !== aiDraft.id), aiDraft];
+      return {
+        reply: "Drafted an AI Pergola Proposal scenario.",
+        toolCallLog: [
+          {
+            id: "tc-ai-1",
+            toolName: "create_scenario_draft",
+            arguments: { name: "AI Pergola Proposal" },
+            result: {
+              ok: true,
+              toolName: "create_scenario_draft",
+              data: { scenarioId: aiDraft.id },
+              warnings: [],
+              errors: [],
+            },
+            timestamp: nowIso,
+          },
+        ],
+        createdDraftScenarioId: aiDraft.id,
+        assumptions: ["Assumed 3.0 m x 2.5 m footprint"],
+        turnsUsed: 1,
+        providerName: "FakeAssistantProvider",
+        isRemote: false,
+      };
+    }),
   };
 
   return { api, getScenario: () => getStoredScenario() };
@@ -365,5 +405,36 @@ describe("WorkspaceShell", () => {
     expect(api.applyScenarioOperation).toHaveBeenCalled();
     expect(api.discardScenario).toHaveBeenCalledTimes(1);
     expect(api.approveScenario).toHaveBeenCalledTimes(1);
+  });
+
+  it("opens AssistantDrawer, runs chat to create a draft, reloads scenarios, and opens ScenarioDiffDrawer", async () => {
+    const { api } = makeMockApi();
+    render(<WorkspaceShell apiClient={api} />);
+
+    await screen.findByText("Welcome to HomeTwin");
+    fireEvent.click(screen.getByRole("button", { name: "Create Project" }));
+    await screen.findByRole("complementary", { name: "Scene hierarchy" });
+
+    const assistantToggle = screen.getByRole("button", { name: "Assistant" });
+    expect(assistantToggle.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(assistantToggle);
+    expect(assistantToggle.getAttribute("aria-pressed")).toBe("true");
+
+    const assistant = screen.getByRole("complementary", { name: "AI Assistant" });
+    fireEvent.change(within(assistant).getByLabelText("Assistant prompt"), {
+      target: { value: "Propose a pergola draft" },
+    });
+    fireEvent.click(within(assistant).getByRole("button", { name: "Send" }));
+
+    expect(await within(assistant).findByText("Drafted an AI Pergola Proposal scenario.")).toBeTruthy();
+    const listScenariosCallsBefore = vi.mocked(api.listScenarios).mock.calls.length;
+
+    fireEvent.click(within(assistant).getByRole("button", { name: "Inspect Scenario Diff" }));
+
+    const dialog = await screen.findByRole("dialog", { name: "Scenario Diff" });
+    expect(vi.mocked(api.listScenarios).mock.calls.length).toBe(listScenariosCallsBefore + 1);
+    expect(screen.getByTestId("scenario-status-badge").textContent).toBe("Draft");
+    expect(within(dialog).getByText(/AI Pergola Proposal/)).toBeTruthy();
+    expect(screen.queryByRole("complementary", { name: "AI Assistant" })).toBeNull();
   });
 });

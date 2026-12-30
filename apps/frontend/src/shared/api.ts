@@ -7,9 +7,11 @@ import {
   ScenarioDiffSchema,
   ScenarioOperationSchema,
   ScenarioSchema,
+  ToolCallLogEntrySchema,
   UnitSystemSchema,
   WallSchema,
   type ApprovalResult,
+  type AssistantMessageRole,
   type FloorPlanMimeType,
   type FloorPlanReference,
   type ModelSnapshot,
@@ -20,6 +22,7 @@ import {
   type Scenario,
   type ScenarioDiff,
   type ScenarioOperation,
+  type ToolCallLogEntry,
   type UnitSystem,
   type Wall,
 } from "@hometwin/shared-schemas";
@@ -102,6 +105,30 @@ export interface FloorPlanExtractionCandidates {
 export interface FloorPlanExtractionResult {
   extractorName: string;
   candidates: FloorPlanExtractionCandidates;
+}
+
+export type AssistantProviderId = "fake" | "openai_compatible" | "gemini" | "anthropic";
+
+export interface AssistantChatHistoryMessage {
+  role: AssistantMessageRole;
+  content: string;
+}
+
+export interface AssistantChatRequest {
+  message: string;
+  history?: AssistantChatHistoryMessage[];
+  allowRemoteAi?: boolean;
+  provider?: AssistantProviderId;
+}
+
+export interface AssistantChatResponse {
+  reply: string;
+  toolCallLog: ToolCallLogEntry[];
+  createdDraftScenarioId: string | null;
+  assumptions: string[];
+  turnsUsed: number;
+  providerName: string;
+  isRemote: boolean;
 }
 
 export interface ApiErrorOptions {
@@ -282,6 +309,35 @@ function parseFloorPlanExtractionResult(payload: unknown, status: number): Floor
       warnings: parseStringArray(warnings, status, "extraction warnings"),
       confidenceNotes: parseStringArray(confidenceNotes, status, "extraction confidenceNotes"),
     },
+  };
+}
+
+function parseAssistantChatResponse(payload: unknown, status: number): AssistantChatResponse {
+  if (
+    !isRecord(payload) ||
+    typeof payload.reply !== "string" ||
+    !Array.isArray(payload.toolCallLog) ||
+    !(payload.createdDraftScenarioId === null || isNonEmptyString(payload.createdDraftScenarioId)) ||
+    typeof payload.turnsUsed !== "number" ||
+    !Number.isInteger(payload.turnsUsed) ||
+    payload.turnsUsed < 0 ||
+    !isNonEmptyString(payload.providerName) ||
+    typeof payload.isRemote !== "boolean"
+  ) {
+    throw invalidResponseError(status, "Invalid assistant chat response payload");
+  }
+  const toolCallLog = payload.toolCallLog.map((entry) =>
+    parseWithSchema("tool call log entry", entry, status, (v) => ToolCallLogEntrySchema.safeParse(v)),
+  );
+  const assumptions = parseStringArray(payload.assumptions, status, "assistant assumptions");
+  return {
+    reply: payload.reply,
+    toolCallLog,
+    createdDraftScenarioId: payload.createdDraftScenarioId,
+    assumptions,
+    turnsUsed: payload.turnsUsed,
+    providerName: payload.providerName,
+    isRemote: payload.isRemote,
   };
 }
 
@@ -526,6 +582,17 @@ export function createApiClient(options: ApiClientOptions = {}) {
         { method: "DELETE", ...signalInit(signal) },
       );
     },
+    async sendAssistantChat(
+      projectId: string,
+      input: AssistantChatRequest,
+      signal?: AbortSignal,
+    ): Promise<AssistantChatResponse> {
+      const { status, data } = await requestJson(
+        `/api/projects/${encodeURIComponent(projectId)}/assistant/chat`,
+        jsonInit("POST", input, signal),
+      );
+      return parseAssistantChatResponse(data, status);
+    },
   };
 }
 
@@ -554,3 +621,4 @@ export const uploadFloorPlan = (projectId: string, input: UploadFloorPlanInput, 
 export const calibrateFloorPlan = (projectId: string, assetId: string, input: CalibrateFloorPlanInput, signal?: AbortSignal) => defaultClient.calibrateFloorPlan(projectId, assetId, input, signal);
 export const extractFloorPlanCandidates = (projectId: string, assetId: string, signal?: AbortSignal) => defaultClient.extractFloorPlanCandidates(projectId, assetId, signal);
 export const deleteFloorPlan = (projectId: string, assetId: string, signal?: AbortSignal) => defaultClient.deleteFloorPlan(projectId, assetId, signal);
+export const sendAssistantChat = (projectId: string, input: AssistantChatRequest, signal?: AbortSignal) => defaultClient.sendAssistantChat(projectId, input, signal);

@@ -17,6 +17,7 @@ import {
 import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import rawPoolPatio from "../../../../samples/pool-patio.hometwin.json";
 import rawRectRoom from "../../../../samples/rect-room.hometwin.json";
+import { AssistantDrawer } from "../features/assistant";
 import { PlanEditor2D } from "../features/editor-2d";
 import {
   buildRoomViewData,
@@ -74,6 +75,7 @@ import {
   listProjects,
   listScenarios,
   type ProjectSummary,
+  sendAssistantChat,
   updateProject,
   updateScenario,
   uploadFloorPlan,
@@ -121,6 +123,7 @@ export type WorkspaceApiClient = Pick<
   | "calibrateFloorPlan"
   | "extractFloorPlanCandidates"
   | "deleteFloorPlan"
+  | "sendAssistantChat"
 >;
 
 export interface WorkspaceShellProps {
@@ -148,6 +151,7 @@ const DEFAULT_API_CLIENT: WorkspaceApiClient = {
   calibrateFloorPlan,
   extractFloorPlanCandidates,
   deleteFloorPlan,
+  sendAssistantChat,
 };
 
 const AUTOSAVE_DELAY_MS = 400;
@@ -246,6 +250,7 @@ export function WorkspaceShell({ apiClient }: WorkspaceShellProps) {
   const [extractionResult, setExtractionResult] = useState<FloorPlanExtractionResult | null>(null);
 
   const [historyByScenario, setHistoryByScenario] = useState<Record<string, ScenarioHistoryState>>({});
+  const [assistantOpen, setAssistantOpen] = useState(false);
   const [diffOpen, setDiffOpen] = useState(false);
   const [showGhostOverlay, setShowGhostOverlay] = useState(true);
   const [serverDiff, setServerDiff] = useState<ScenarioDiff | null>(null);
@@ -580,6 +585,7 @@ export function WorkspaceShell({ apiClient }: WorkspaceShellProps) {
       if (requestSeq !== activeRequestRef.current) return;
       setWorkspace(loaded);
       setSelectedEntity(null);
+      setAssistantOpen(false);
       resetScenarioUi(true);
       await refreshFloorPlans(loaded.project.id, requestSeq);
     } catch (error) {
@@ -608,6 +614,7 @@ export function WorkspaceShell({ apiClient }: WorkspaceShellProps) {
       setProjects((prev) => [toSummary(created), ...prev.filter((p) => p.id !== created.id)]);
       setWorkspace({ project: created, scenarios });
       setSelectedEntity(null);
+      setAssistantOpen(false);
       resetScenarioUi(true);
       resetFloorPlanUi([]);
     } catch (error) {
@@ -633,6 +640,7 @@ export function WorkspaceShell({ apiClient }: WorkspaceShellProps) {
       setProjects((prev) => [toSummary(imported.project), ...prev.filter((p) => p.id !== imported.project.id)]);
       setWorkspace({ project: imported.project, scenarios: imported.scenarios });
       setSelectedEntity(null);
+      setAssistantOpen(false);
       resetScenarioUi(true);
       await refreshFloorPlans(imported.project.id, requestSeq);
     } catch (error) {
@@ -892,7 +900,59 @@ export function WorkspaceShell({ apiClient }: WorkspaceShellProps) {
   };
 
   const handleToggleDiff = () => {
-    setDiffOpen((prev) => !prev);
+    setDiffOpen((prev) => {
+      const next = !prev;
+      if (next) setAssistantOpen(false);
+      return next;
+    });
+  };
+
+  const handleToggleAssistant = () => {
+    setAssistantOpen((prev) => {
+      const next = !prev;
+      if (next) setDiffOpen(false);
+      return next;
+    });
+  };
+
+  const handleInspectScenarioDiff = async (draftScenarioId: string) => {
+    if (!workspace) return;
+    setScenarioBusy(true);
+    setScenarioError(null);
+    try {
+      if (activeScenario?.status === "base") {
+        await scenarioAutosave.saveNow();
+      } else if (activeScenario?.status === "draft") {
+        await draftOpsQueueRef.current.catch(() => undefined);
+      }
+      const scenarios = await api.listScenarios(workspace.project.id);
+      const target = scenarios.find((s) => s.id === draftScenarioId);
+      if (!target) {
+        throw new Error(`Draft scenario "${draftScenarioId}" was not found.`);
+      }
+      setWorkspace((prev) =>
+        prev
+          ? {
+              project: { ...prev.project, activeScenarioId: target.id },
+              scenarios,
+            }
+          : prev,
+      );
+      setHistoryByScenario((prev) => ({
+        ...prev,
+        [target.id]: prev[target.id] ?? createEmptyHistory(),
+      }));
+      setSelectedEntity(null);
+      resetScenarioUi(false);
+      setAssistantOpen(false);
+      setDiffOpen(true);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Failed to load draft scenario diff.";
+      setScenarioError(message);
+      throw error;
+    } finally {
+      setScenarioBusy(false);
+    }
   };
 
   const handleApproveDraft = async () => {
@@ -1200,6 +1260,14 @@ export function WorkspaceShell({ apiClient }: WorkspaceShellProps) {
               )}
               <button
                 type="button"
+                className={`ht-ws-btn${assistantOpen ? " ht-ws-btn-primary" : ""}`}
+                aria-pressed={assistantOpen}
+                onClick={handleToggleAssistant}
+              >
+                Assistant
+              </button>
+              <button
+                type="button"
                 className="ht-ws-btn"
                 disabled={busy}
                 onClick={() => void handleExportJson()}
@@ -1480,6 +1548,14 @@ export function WorkspaceShell({ apiClient }: WorkspaceShellProps) {
             onApproveDraft={handleApproveDraft}
             onDiscardDraft={handleDiscardDraft}
             onClose={() => setDiffOpen(false)}
+          />
+          <AssistantDrawer
+            key={workspace.project.id}
+            open={assistantOpen}
+            projectId={workspace.project.id}
+            sendChat={api.sendAssistantChat}
+            onInspectScenarioDiff={handleInspectScenarioDiff}
+            onClose={() => setAssistantOpen(false)}
           />
         </>
       )}

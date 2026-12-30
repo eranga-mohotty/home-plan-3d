@@ -23,6 +23,7 @@ import {
   listFloorPlans,
   listProjects,
   listScenarios,
+  sendAssistantChat,
   updateProject,
   updateScenario,
   uploadFloorPlan,
@@ -441,6 +442,86 @@ describe("shared api client", () => {
     expect(fetchMock.mock.calls[4]?.[1]).toMatchObject({ method: "POST" });
 
     await expect(discardScenario("proj/1", "scen-draft-1")).rejects.toMatchObject({
+      code: "ERR_INVALID_RESPONSE",
+      status: 200,
+    });
+  });
+
+  it("sends assistant chat requests, validates toolCallLog, and preserves ERR_PRIVACY_BLOCKED", async () => {
+    const validResponse = {
+      reply: "Created a pergola draft scenario for review.",
+      toolCallLog: [
+        {
+          id: "tc-1",
+          toolName: "create_scenario_draft",
+          arguments: { name: "Pergola Concept" },
+          result: {
+            ok: true,
+            toolName: "create_scenario_draft",
+            data: { scenarioId: "scen-draft-9" },
+            warnings: ["Verify setback"],
+            errors: [],
+          },
+          timestamp: "2026-12-30T12:00:00.000Z",
+        },
+      ],
+      createdDraftScenarioId: "scen-draft-9",
+      assumptions: ["Assumed 3.0 m x 2.5 m pergola footprint"],
+      turnsUsed: 2,
+      providerName: "FakeAssistantProvider",
+      isRemote: false,
+    };
+
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(jsonResponse(validResponse))
+      .mockResolvedValueOnce(
+        jsonResponse(
+          {
+            error: {
+              code: "ERR_PRIVACY_BLOCKED",
+              message: "Remote AI calls are disabled unless allowRemoteAi is true.",
+            },
+          },
+          403,
+        ),
+      )
+      .mockResolvedValueOnce(jsonResponse({ reply: "missing fields" }));
+
+    const result = await sendAssistantChat("proj/alpha", {
+      message: "Add a pergola draft",
+      history: [{ role: "user", content: "Summarize the project" }],
+      allowRemoteAi: false,
+      provider: "fake",
+    });
+    expect(result).toEqual(validResponse);
+    expect(fetchMock.mock.calls[0]?.[0]).toBe("/api/projects/proj%2Falpha/assistant/chat");
+    expect(fetchMock.mock.calls[0]?.[1]).toMatchObject({
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+    });
+    expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body))).toEqual({
+      message: "Add a pergola draft",
+      history: [{ role: "user", content: "Summarize the project" }],
+      allowRemoteAi: false,
+      provider: "fake",
+    });
+
+    await expect(
+      sendAssistantChat("proj/alpha", {
+        message: "Use Gemini",
+        allowRemoteAi: false,
+        provider: "gemini",
+      }),
+    ).rejects.toMatchObject({
+      name: "ApiError",
+      code: "ERR_PRIVACY_BLOCKED",
+      status: 403,
+    });
+
+    await expect(
+      sendAssistantChat("proj/alpha", { message: "Broken payload" }),
+    ).rejects.toMatchObject({
       code: "ERR_INVALID_RESPONSE",
       status: 200,
     });

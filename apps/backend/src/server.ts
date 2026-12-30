@@ -3,9 +3,11 @@ import { fileURLToPath } from "node:url";
 import { SCHEMA_VERSION } from "@hometwin/shared-schemas";
 import Fastify, { type FastifyInstance } from "fastify";
 import type { Kysely } from "kysely";
+import { assistantRoutes } from "./api/assistant.routes.js";
 import { floorplanRoutes } from "./api/floorplans.routes.js";
 import { projectRoutes } from "./api/projects.routes.js";
 import { scenarioRoutes } from "./api/scenarios.routes.js";
+import type { IAssistantProvider } from "./infrastructure/ai/index.js";
 import {
   initDatabase,
   type HomeTwinDatabase,
@@ -35,6 +37,8 @@ export interface BuildServerOptions {
   assetStorage?: AssetStorage;
   /** Optional injected plan extractor (defaults to StubPlanExtractor). */
   planExtractor?: IPlanExtractor;
+  /** Optional injected AI assistant provider (defaults to deterministic renovation fake). */
+  assistantProvider?: IAssistantProvider;
 }
 
 export function buildServer(options: BuildServerOptions = {}): FastifyInstance {
@@ -78,6 +82,12 @@ export function buildServer(options: BuildServerOptions = {}): FastifyInstance {
     storageRootDir,
     ...(options.planExtractor !== undefined
       ? { planExtractor: options.planExtractor }
+      : {}),
+  });
+  server.register(assistantRoutes, {
+    db,
+    ...(options.assistantProvider !== undefined
+      ? { assistantProvider: options.assistantProvider }
       : {}),
   });
 

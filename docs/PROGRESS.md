@@ -1,8 +1,8 @@
 # HomeTwin — Implementation Progress Checkpoint (`docs/PROGRESS.md`)
 
-**Active Phase:** Phase 4 — Provider-Agnostic AI Assistant & Tool Dispatcher  
-**Next Queued Task:** `P4.2`  
-**Last Verified Commit:** `366115c` (merged `origin/main` `LICENSE`; `phase-2-complete` pushed at `07c5ed1`; Phase 3 pending tag `phase-3-complete`)
+**Active Phase:** Phase 5 — Sun Position & Shadow Study  
+**Next Queued Task:** `P5.2` (wire `SunRig` + `SunStudyPanel` into `WorkspaceShell`)  
+**Last Verified Commit:** `759bc3b` (`phase-3-complete`; Phase 4 pending tag `phase-4-complete`)
 
 ---
 
@@ -33,10 +33,10 @@
 - [x] `P3.4` — Scenario Comparison UI
 
 ### Phase 4 — Provider-Agnostic AI Assistant & Tool Dispatcher
-- [ ] `P4.1` — Compact Context Serializer
-- [ ] `P4.2` — Schema-Validated `ToolDispatcher`
-- [ ] `P4.3` — `IAssistantProvider` & Privacy Gate
-- [ ] `P4.4` — Assistant Sidebar UI & Tool Audit Log
+- [x] `P4.1` — Compact Context Serializer
+- [x] `P4.2` — Schema-Validated `ToolDispatcher`
+- [x] `P4.3` — `IAssistantProvider` & Privacy Gate
+- [x] `P4.4` — Assistant Sidebar UI & Tool Audit Log
 
 ### Phase 5 — Sun Position & Shadow Study
 - [ ] `P5.1` — Deterministic Solar Engine (`astronomy-engine`)
@@ -143,5 +143,22 @@
 - **Known issues / notes:**
   - `PATCH /api/projects/:id/scenarios/:sid` allows manual edits on `base`/`draft` (preserving Phase 1/2 flows) and rejects `approved`/`archived` with `409 ERR_SCENARIO_READONLY`; `POST .../operations`, `.../approve`, and `.../discard` strictly enforce `status === "draft"`.
   - Pre-completed Phase 4/5/6 slices (`ContextSerializer`, `infrastructure/ai`, `solar`, `materials`, `cut-list`, `TEST_FIXTURES_SPEC.md` Sydney row fix) remain uncommitted for their respective phase commits.
+
+### 2026-12-30 — Tasks P4.1–P4.4 (Phase 4 Complete)
+- **Files changed:**
+  - `apps/backend/src/application/{ContextSerializer.ts,ContextSerializer.test.ts,ToolDispatcher.ts,ToolDispatcher.test.ts,AssistantService.ts}`
+  - `apps/backend/src/infrastructure/ai/{IAssistantProvider.ts,FakeAssistantProvider.ts,OpenAICompatibleProvider.ts,CloudProviders.ts,aiProviders.test.ts,index.ts}`
+  - `apps/backend/src/api/{assistant.routes.ts,assistant.routes.test.ts}` & `apps/backend/src/server.ts`
+  - `apps/frontend/src/shared/{api.ts,api.test.ts}`
+  - `apps/frontend/src/features/assistant/{AssistantDrawer.tsx,Assistant.css,AssistantDrawer.test.tsx,index.ts}`
+  - `apps/frontend/src/app/{WorkspaceShell.tsx,WorkspaceShell.test.tsx}`
+  - `tests/e2e/phase4.spec.ts`, `docs/PROGRESS.md`
+- **Commands run:** `pnpm build && pnpm lint && pnpm test`, `pnpm test:e2e`, `pnpm exec eslint tests/e2e/`
+- **Results:** PASS — all 4 workspaces built, ESLint + recursive typecheck clean (0 errors/warnings), Vitest passed (`38/38` test files, `252/252` tests), Playwright E2E #1–#5 passed (`5/5` in 50.8s, 0 unexpected console/page errors).
+- **Known issues / notes:**
+  - `ToolDispatcher` registers all 12 deterministic tools (including Phase 5 solar tools and Phase 6 material/cut-list tools, verified against `samples/pool-patio.hometwin.json`).
+  - `FakeAssistantProvider.createDefaultRenovationScript` uses older tool names (`create_scenario`, `add_object`); `AssistantService` builds its own script aligned to `ToolDispatcher` (`create_scenario_draft`, `apply_scenario_operations`).
+  - Privacy gate verified end-to-end in E2E #5 (`403 ERR_PRIVACY_BLOCKED` for remote provider with opt-in unchecked).
+  - Pre-completed Phase 5/6 slices (`solar`, `SunRig`, `sun-study`, `materials`, `cut-list`, `TEST_FIXTURES_SPEC.md` Sydney row fix) remain uncommitted for Phases 5 & 6 commits.
 
 
