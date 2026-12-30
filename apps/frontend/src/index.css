@@ -1,0 +1,326 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial,
+    sans-serif;
+  color: #17202a;
+  background-color: #e8edf2;
+  -webkit-font-smoothing: antialiased;
+}
+
+.ht-app {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.ht-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 18px;
+  height: 48px;
+  flex-shrink: 0;
+  background: rgba(255, 255, 255, 0.9);
+  border-bottom: 1px solid #cbd5e1;
+  backdrop-filter: blur(8px);
+}
+
+.ht-brand {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.ht-brand h1 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.ht-meta-tag {
+  font-size: 12px;
+  color: #52606d;
+  font-variant-numeric: tabular-nums;
+}
+
+.ht-health-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #475569;
+}
+
+.ht-health-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #94a3b8;
+}
+
+.ht-health-online {
+  color: #166534;
+  border-color: #bbf7d0;
+  background: #f0fdf4;
+}
+
+.ht-health-online .ht-health-dot {
+  background: #16a34a;
+}
+
+.ht-health-offline {
+  color: #9a3412;
+  border-color: #fed7aa;
+  background: #fff7ed;
+}
+
+.ht-health-offline .ht-health-dot {
+  background: #ea580c;
+}
+
+.ht-main {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+}
+
+.ht-preview-shell {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.ht-canvas-wrap {
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+}
+
+.ht-canvas-wrap:active {
+  cursor: grabbing;
+}
+
+.ht-control-panel {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: min(300px, calc(100vw - 32px));
+  padding: 16px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid rgba(148, 163, 184, 0.45);
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.1);
+  backdrop-filter: blur(10px);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ht-panel-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ht-panel-heading h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.ht-panel-subtitle {
+  margin: 2px 0 0;
+  font-size: 11px;
+  color: #64748b;
+}
+
+.ht-provenance-badge {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: lowercase;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #e0f2fe;
+  color: #075985;
+  border: 1px solid #bae6fd;
+}
+
+.ht-control-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ht-control-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.ht-number-input {
+  width: 78px;
+  padding: 4px 6px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: #17202a;
+  background: #ffffff;
+}
+
+.ht-number-input:focus-visible,
+.ht-range-input:focus-visible,
+.ht-btn:focus-visible {
+  outline: 2px solid #0284c7;
+  outline-offset: 1px;
+}
+
+.ht-range-input {
+  width: 100%;
+  accent-color: #0284c7;
+}
+
+.ht-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin: 0;
+  padding: 10px;
+  border-radius: 8px;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+}
+
+.ht-metrics-grid dt {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #64748b;
+}
+
+.ht-metrics-grid dd {
+  margin: 2px 0 0;
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.ht-panel-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ht-preset-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.ht-btn {
+  appearance: none;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #1e293b;
+  border-radius: 6px;
+  padding: 6px 8px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.ht-btn:hover {
+  background: #f8fafc;
+}
+
+.ht-btn-active {
+  background: #0f172a;
+  color: #f8fafc;
+  border-color: #0f172a;
+}
+
+.ht-btn-active:hover {
+  background: #1e293b;
+}
+
+.ht-btn-secondary {
+  color: #334155;
+  background: #f8fafc;
+}
+
+.ht-panel-note {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.4;
+  color: #64748b;
+}
+
+.ht-webgl-fallback {
+  height: 100%;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  text-align: center;
+  color: #334155;
+}
+
+.ht-webgl-fallback h2 {
+  margin: 0 0 8px;
+  font-size: 18px;
+}
+
+.ht-webgl-fallback p {
+  margin: 4px 0;
+  max-width: 420px;
+  font-size: 13px;
+}
+
+.ht-fallback-metrics {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+@media (max-width: 640px) {
+  .ht-control-panel {
+    top: auto;
+    bottom: 12px;
+    left: 12px;
+    right: 12px;
+    width: auto;
+    max-height: 46dvh;
+    overflow-y: auto;
+  }
+}

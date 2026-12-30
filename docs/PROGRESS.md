@@ -1,8 +1,8 @@
 # HomeTwin — Implementation Progress Checkpoint (`docs/PROGRESS.md`)
 
-**Active Phase:** Phase 0 — Repository Scaffold & 3D Proof of Concept  
-**Next Queued Task:** `P0.2`  
-**Last Verified Commit:** *(pending P0.1 commit)*
+**Active Phase:** Phase 1 — Core Data Model, Persistence & 2D/3D Workspace  
+**Next Queued Task:** `P1.1`  
+**Last Verified Commit:** `515feea` (`P0.1`; `P0.2`/`P0.3` pending tag `phase-0-complete`)
 
 ---
 
@@ -10,8 +10,8 @@
 
 ### Phase 0 — Repository Scaffold & 3D Proof of Concept
 - [x] `P0.1` — Monorepo Scaffold & Tooling
-- [ ] `P0.2` — Shared Schemas & Core Geometry Proof
-- [ ] `P0.3` — Thin Renderer Factory & JSON-Driven 3D Room Proof
+- [x] `P0.2` — Shared Schemas & Core Geometry Proof
+- [x] `P0.3` — Thin Renderer Factory & JSON-Driven 3D Room Proof
 
 ### Phase 1 — Core Data Model, Persistence & 2D/3D Workspace
 - [ ] `P1.1` — Full Domain Schemas & Invariant Validators
@@ -71,4 +71,20 @@
 - **Commands run:** `pnpm approve-builds better-sqlite3 esbuild && pnpm install && pnpm build && pnpm lint && pnpm test`
 - **Results:** PASS — all 4 workspace builds succeeded, ESLint + recursive typecheck passed with zero warnings/errors, Vitest passed (4 test files, 4 tests).
 - **Known issues / notes:** `zod` pinned to `^3.25.76` (classic v3 API), `typescript` pinned to `^5.8.3` (resolved `5.9.3`, avoiding TS 7 incompatibilities with ESLint plugins). `pnpm 12.21.0` required `allowBuilds` for `better-sqlite3` and `esbuild` and added `minimumReleaseAgeExclude: [tsx@4.23.18]` in `pnpm-workspace.yaml`. `eslint@9.39.5` shows a deprecation warning from npm (`eslint 10` is out, kept v9 for plugin compatibility). `prebuild-install@7.1.3` transitive deprecation warning from `better-sqlite3`. No empty feature folders created.
+
+### 2026-12-30 — Task P0.2 & P0.3 (Phase 0 Complete)
+- **Files changed:**
+  - `packages/shared-schemas/src/{geometry.ts,geometry.test.ts,index.ts}`
+  - `packages/geometry-core/src/{units.ts,units.test.ts,polygon.ts,polygon.test.ts,index.ts}`
+  - `apps/backend/{package.json,src/server.ts,src/server.test.ts}`
+  - `apps/frontend/{vite.config.ts,src/App.tsx,src/main.tsx,src/index.css,src/three/createRenderer.ts,src/three/roomPreviewModel.ts,src/three/roomPreviewModel.test.ts,src/three/RoomPreview.tsx}`
+  - `docs/PROGRESS.md`
+- **Commands run:** `pnpm build && pnpm lint && pnpm test`, plus backend live smoke check `curl -sf http://127.0.0.1:3199/api/health`
+- **Results:** PASS — all 4 workspace builds succeeded (`three.webgpu` split into lazy chunk `771.84 kB`), ESLint + recursive typecheck passed with 0 errors/warnings, Vitest passed (`9/9` test files, `27/27` tests).
+- **Known issues / notes:**
+  - R3F `9.8.2` assigns `THREE.PCFSoftShadowMap` when `<Canvas shadows>` / `shadows={true}` / `shadows="soft"` is used; `RoomPreview.tsx` uses `<Canvas shadows="percentage">` to enforce `THREE.PCFShadowMap`.
+  - Vite warns on bundle chunk > 500 kB due to Three.js + R3F; acceptable in Phase 0.
+  - Visual browser verification against `pnpm dev` can be performed alongside Playwright E2E milestones in Phase 1 (headless WebGL fallback via `CanvasErrorBoundary` is in place).
+  - GitHub push returned 403 because this conversation is not yet attached to a project with `eranga-mohotty/home-plan-3d`; local commits and tag `phase-0-complete` are ready to push once enabled.
+
 
