@@ -1,0 +1,283 @@
+{
+  "schemaVersion": "1.0.0",
+  "exportedAt": "2026-12-30T00:00:00.000Z",
+  "project": {
+    "id": "proj-rect-01",
+    "name": "Simple 4x3 Study Room (Golden Fixture)",
+    "displayUnitSystem": "metric",
+    "northAngleDegrees": 0,
+    "location": null,
+    "baseScenarioId": "scen-rect-base",
+    "activeScenarioId": "scen-rect-base",
+    "createdAt": "2026-12-30T00:00:00.000Z",
+    "updatedAt": "2026-12-30T00:00:00.000Z"
+  },
+  "scenarios": [
+    {
+      "id": "scen-rect-base",
+      "projectId": "proj-rect-01",
+      "name": "Existing Study",
+      "description": "Baseline 4.0m x 3.0m room with 1 door, 1 window, desk, and chair.",
+      "baseScenarioId": null,
+      "status": "base",
+      "assumptions": [],
+      "operations": [],
+      "createdAt": "2026-12-30T00:00:00.000Z",
+      "updatedAt": "2026-12-30T00:00:00.000Z",
+      "snapshot": {
+        "floors": [
+          {
+            "id": "floor-0",
+            "name": "Ground Floor",
+            "levelIndex": 0,
+            "elevation": 0.0,
+            "ceilingHeight": 2.7
+          }
+        ],
+        "floorPlans": [],
+        "rooms": [
+          {
+            "id": "room-study",
+            "floorId": "floor-0",
+            "name": "Home Study",
+            "category": "other",
+            "isOutdoor": false,
+            "boundary": [
+              {
+                "x": 0.0,
+                "z": 0.0
+              },
+              {
+                "x": 4.0,
+                "z": 0.0
+              },
+              {
+                "x": 4.0,
+                "z": 3.0
+              },
+              {
+                "x": 0.0,
+                "z": 3.0
+              }
+            ],
+            "measurement": {
+              "sourceType": "measured",
+              "sourceReference": "Laser distance meter",
+              "uncertaintyMeters": 0.005,
+              "notes": "Clear interior dimensions 4.0m x 3.0m",
+              "verifiedByUser": true,
+              "updatedAt": "2026-12-30T00:00:00.000Z"
+            }
+          }
+        ],
+        "walls": [
+          {
+            "id": "wall-north",
+            "floorId": "floor-0",
+            "startPoint": {
+              "x": 0.0,
+              "z": 0.0
+            },
+            "endPoint": {
+              "x": 4.0,
+              "z": 0.0
+            },
+            "thickness": 0.2,
+            "height": 2.7,
+            "isExterior": true,
+            "isLoadBearing": true,
+            "material": "painted_plaster",
+            "openings": [
+              {
+                "id": "win-north-1",
+                "wallId": "wall-north",
+                "type": "window",
+                "offsetAlongWall": 1.25,
+                "width": 1.5,
+                "height": 1.2,
+                "sillHeight": 0.9,
+                "swingDirection": "none",
+                "measurement": {
+                  "sourceType": "measured",
+                  "sourceReference": "Tape measure",
+                  "uncertaintyMeters": 0.01,
+                  "verifiedByUser": true,
+                  "updatedAt": "2026-12-30T00:00:00.000Z"
+                }
+              }
+            ],
+            "measurement": {
+              "sourceType": "measured",
+              "sourceReference": "Laser distance meter",
+              "uncertaintyMeters": 0.005,
+              "verifiedByUser": true,
+              "updatedAt": "2026-12-30T00:00:00.000Z"
+            }
+          },
+          {
+            "id": "wall-east",
+            "floorId": "floor-0",
+            "startPoint": {
+              "x": 4.0,
+              "z": 0.0
+            },
+            "endPoint": {
+              "x": 4.0,
+              "z": 3.0
+            },
+            "thickness": 0.15,
+            "height": 2.7,
+            "isExterior": false,
+            "isLoadBearing": false,
+            "material": "painted_plaster",
+            "openings": [],
+            "measurement": {
+              "sourceType": "measured",
+              "sourceReference": "Laser distance meter",
+              "uncertaintyMeters": 0.005,
+              "verifiedByUser": true,
+              "updatedAt": "2026-12-30T00:00:00.000Z"
+            }
+          },
+          {
+            "id": "wall-south",
+            "floorId": "floor-0",
+            "startPoint": {
+              "x": 4.0,
+              "z": 3.0
+            },
+            "endPoint": {
+              "x": 0.0,
+              "z": 3.0
+            },
+            "thickness": 0.15,
+            "height": 2.7,
+            "isExterior": false,
+            "isLoadBearing": false,
+            "material": "painted_plaster",
+            "openings": [
+              {
+                "id": "door-south-1",
+                "wallId": "wall-south",
+                "type": "door",
+                "offsetAlongWall": 0.5,
+                "width": 0.9,
+                "height": 2.1,
+                "sillHeight": 0.0,
+                "swingDirection": "inward_left",
+                "measurement": {
+                  "sourceType": "measured",
+                  "sourceReference": "Tape measure",
+                  "uncertaintyMeters": 0.01,
+                  "verifiedByUser": true,
+                  "updatedAt": "2026-12-30T00:00:00.000Z"
+                }
+              }
+            ],
+            "measurement": {
+              "sourceType": "measured",
+              "sourceReference": "Laser distance meter",
+              "uncertaintyMeters": 0.005,
+              "verifiedByUser": true,
+              "updatedAt": "2026-12-30T00:00:00.000Z"
+            }
+          },
+          {
+            "id": "wall-west",
+            "floorId": "floor-0",
+            "startPoint": {
+              "x": 0.0,
+              "z": 3.0
+            },
+            "endPoint": {
+              "x": 0.0,
+              "z": 0.0
+            },
+            "thickness": 0.2,
+            "height": 2.7,
+            "isExterior": true,
+            "isLoadBearing": true,
+            "material": "painted_plaster",
+            "openings": [],
+            "measurement": {
+              "sourceType": "measured",
+              "sourceReference": "Laser distance meter",
+              "uncertaintyMeters": 0.005,
+              "verifiedByUser": true,
+              "updatedAt": "2026-12-30T00:00:00.000Z"
+            }
+          }
+        ],
+        "objects": [
+          {
+            "id": "obj-desk-1",
+            "floorId": "floor-0",
+            "parentAreaId": "room-study",
+            "name": "Work Desk",
+            "category": "furniture",
+            "geometryType": "box",
+            "position": {
+              "x": 2.0,
+              "y": 0.0,
+              "z": 0.5
+            },
+            "rotationDeg": 0,
+            "dimensions": {
+              "width": 1.6,
+              "height": 0.75,
+              "depth": 0.8
+            },
+            "castsShadow": true,
+            "material": "oak_wood",
+            "colorHex": "#C8A97E",
+            "status": "existing",
+            "clearance": {
+              "frontMeters": 0.9,
+              "backMeters": 0.0,
+              "leftMeters": 0.0,
+              "rightMeters": 0.0,
+              "topMeters": 0.0,
+              "reason": "Chair pull-out and seating clearance"
+            },
+            "measurement": {
+              "sourceType": "documented",
+              "sourceReference": "Manufacturer spec sheet",
+              "verifiedByUser": true,
+              "updatedAt": "2026-12-30T00:00:00.000Z"
+            }
+          },
+          {
+            "id": "obj-bookshelf-1",
+            "floorId": "floor-0",
+            "parentAreaId": "room-study",
+            "name": "Bookshelf",
+            "category": "furniture",
+            "geometryType": "box",
+            "position": {
+              "x": 0.35,
+              "y": 0.0,
+              "z": 1.5
+            },
+            "rotationDeg": 90,
+            "dimensions": {
+              "width": 1.2,
+              "height": 2.0,
+              "depth": 0.35
+            },
+            "castsShadow": true,
+            "material": "matte_white",
+            "colorHex": "#EAE6DF",
+            "status": "existing",
+            "measurement": {
+              "sourceType": "measured",
+              "sourceReference": "Tape measure",
+              "uncertaintyMeters": 0.01,
+              "verifiedByUser": true,
+              "updatedAt": "2026-12-30T00:00:00.000Z"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

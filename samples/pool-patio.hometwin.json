@@ -1,0 +1,285 @@
+{
+  "schemaVersion": "1.0.0",
+  "exportedAt": "2026-12-30T00:00:00.000Z",
+  "project": {
+    "id": "proj-pool-01",
+    "name": "Backyard Pool & Patio (Golden Fixture)",
+    "displayUnitSystem": "metric",
+    "northAngleDegrees": 0,
+    "location": {
+      "latitude": 6.848,
+      "longitude": 79.9265,
+      "ianaTimezone": "Asia/Colombo",
+      "label": "Sample Tropical Backyard"
+    },
+    "baseScenarioId": "scen-pool-base",
+    "activeScenarioId": "scen-pool-base",
+    "createdAt": "2026-12-30T00:00:00.000Z",
+    "updatedAt": "2026-12-30T00:00:00.000Z"
+  },
+  "scenarios": [
+    {
+      "id": "scen-pool-base",
+      "projectId": "proj-pool-01",
+      "name": "Existing Backyard",
+      "description": "Rear house wall with sliding glass door, 6m x 4m patio, pergola, perimeter fence, and 6m x 3m pool.",
+      "baseScenarioId": null,
+      "status": "base",
+      "assumptions": [
+        "Boundary fence height inferred from site photo at 2.0m"
+      ],
+      "operations": [],
+      "createdAt": "2026-12-30T00:00:00.000Z",
+      "updatedAt": "2026-12-30T00:00:00.000Z",
+      "snapshot": {
+        "floors": [
+          {
+            "id": "floor-ground",
+            "name": "Ground Level",
+            "levelIndex": 0,
+            "elevation": 0.0,
+            "ceilingHeight": 3.0
+          }
+        ],
+        "floorPlans": [],
+        "rooms": [
+          {
+            "id": "area-patio",
+            "floorId": "floor-ground",
+            "name": "Poolside Patio",
+            "category": "patio",
+            "isOutdoor": true,
+            "boundary": [
+              {
+                "x": 0.0,
+                "z": 0.0
+              },
+              {
+                "x": 6.0,
+                "z": 0.0
+              },
+              {
+                "x": 6.0,
+                "z": 4.0
+              },
+              {
+                "x": 0.0,
+                "z": 4.0
+              }
+            ],
+            "measurement": {
+              "sourceType": "measured",
+              "sourceReference": "Laser measure across paved slab",
+              "uncertaintyMeters": 0.02,
+              "verifiedByUser": true,
+              "updatedAt": "2026-12-30T00:00:00.000Z"
+            }
+          },
+          {
+            "id": "area-pool-deck",
+            "floorId": "floor-ground",
+            "name": "Pool Zone",
+            "category": "pool_area",
+            "isOutdoor": true,
+            "boundary": [
+              {
+                "x": 6.0,
+                "z": 0.0
+              },
+              {
+                "x": 13.0,
+                "z": 0.0
+              },
+              {
+                "x": 13.0,
+                "z": 5.0
+              },
+              {
+                "x": 6.0,
+                "z": 5.0
+              }
+            ],
+            "measurement": {
+              "sourceType": "documented",
+              "sourceReference": "Site layout drawing",
+              "verifiedByUser": true,
+              "updatedAt": "2026-12-30T00:00:00.000Z"
+            }
+          }
+        ],
+        "walls": [
+          {
+            "id": "wall-house-rear",
+            "floorId": "floor-ground",
+            "startPoint": {
+              "x": 0.0,
+              "z": 0.0
+            },
+            "endPoint": {
+              "x": 10.0,
+              "z": 0.0
+            },
+            "thickness": 0.25,
+            "height": 3.0,
+            "isExterior": true,
+            "isLoadBearing": true,
+            "material": "stucco_white",
+            "openings": [
+              {
+                "id": "door-patio-slider",
+                "wallId": "wall-house-rear",
+                "type": "sliding_door",
+                "offsetAlongWall": 1.5,
+                "width": 2.4,
+                "height": 2.2,
+                "sillHeight": 0.0,
+                "swingDirection": "none",
+                "measurement": {
+                  "sourceType": "measured",
+                  "sourceReference": "Tape measure",
+                  "uncertaintyMeters": 0.01,
+                  "verifiedByUser": true,
+                  "updatedAt": "2026-12-30T00:00:00.000Z"
+                }
+              }
+            ],
+            "measurement": {
+              "sourceType": "measured",
+              "sourceReference": "Laser distance meter",
+              "uncertaintyMeters": 0.01,
+              "verifiedByUser": true,
+              "updatedAt": "2026-12-30T00:00:00.000Z"
+            }
+          }
+        ],
+        "objects": [
+          {
+            "id": "obj-pool-main",
+            "floorId": "floor-ground",
+            "parentAreaId": "area-pool-deck",
+            "name": "Swimming Pool",
+            "category": "pool",
+            "geometryType": "pool_basin",
+            "position": {
+              "x": 9.5,
+              "y": 0.0,
+              "z": 2.5
+            },
+            "rotationDeg": 0,
+            "dimensions": {
+              "width": 6.0,
+              "height": 0.1,
+              "depth": 3.0
+            },
+            "castsShadow": false,
+            "material": "pool_water_tile",
+            "colorHex": "#3AA6D8",
+            "status": "existing",
+            "clearance": {
+              "frontMeters": 0.8,
+              "backMeters": 0.8,
+              "leftMeters": 0.8,
+              "rightMeters": 0.8,
+              "topMeters": 0.0,
+              "reason": "Pool edge safe walking apron"
+            },
+            "measurement": {
+              "sourceType": "documented",
+              "sourceReference": "Pool builder spec",
+              "verifiedByUser": true,
+              "updatedAt": "2026-12-30T00:00:00.000Z"
+            }
+          },
+          {
+            "id": "obj-pergola-1",
+            "floorId": "floor-ground",
+            "parentAreaId": "area-patio",
+            "name": "Timber Patio Pergola",
+            "category": "pergola",
+            "geometryType": "pergola_frame",
+            "position": {
+              "x": 3.0,
+              "y": 0.0,
+              "z": 2.2
+            },
+            "rotationDeg": 0,
+            "dimensions": {
+              "width": 4.8,
+              "height": 2.6,
+              "depth": 3.4
+            },
+            "castsShadow": true,
+            "material": "teak_timber",
+            "colorHex": "#8B5E3C",
+            "status": "existing",
+            "measurement": {
+              "sourceType": "measured",
+              "sourceReference": "Tape measure",
+              "uncertaintyMeters": 0.02,
+              "verifiedByUser": true,
+              "updatedAt": "2026-12-30T00:00:00.000Z"
+            }
+          },
+          {
+            "id": "obj-fence-west",
+            "floorId": "floor-ground",
+            "parentAreaId": "area-patio",
+            "name": "West Perimeter Fence",
+            "category": "fence",
+            "geometryType": "fence_run",
+            "position": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 2.5
+            },
+            "rotationDeg": 90,
+            "dimensions": {
+              "width": 5.0,
+              "height": 2.0,
+              "depth": 0.12
+            },
+            "castsShadow": true,
+            "material": "masonry_wall",
+            "colorHex": "#CFCBC4",
+            "status": "existing",
+            "measurement": {
+              "sourceType": "inferred",
+              "sourceReference": "Estimated from backyard photo",
+              "verifiedByUser": false,
+              "updatedAt": "2026-12-30T00:00:00.000Z"
+            }
+          },
+          {
+            "id": "obj-house-eave",
+            "floorId": "floor-ground",
+            "parentAreaId": null,
+            "name": "Rear Roof Eave Overhang",
+            "category": "roof",
+            "geometryType": "roof_plane",
+            "position": {
+              "x": 5.0,
+              "y": 2.9,
+              "z": 0.35
+            },
+            "rotationDeg": 0,
+            "dimensions": {
+              "width": 10.2,
+              "height": 0.18,
+              "depth": 0.7
+            },
+            "castsShadow": true,
+            "material": "roof_tile_dark",
+            "colorHex": "#4A4E54",
+            "status": "existing",
+            "measurement": {
+              "sourceType": "assumed",
+              "notes": "Standard 0.7m roof overhang assumed; verify with tape measure",
+              "verifiedByUser": false,
+              "updatedAt": "2026-12-30T00:00:00.000Z"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

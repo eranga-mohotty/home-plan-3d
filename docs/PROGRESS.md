@@ -1,0 +1,67 @@
+# HomeTwin — Implementation Progress Checkpoint (`docs/PROGRESS.md`)
+
+**Active Phase:** Phase 0 — Repository Scaffold & 3D Proof of Concept  
+**Next Queued Task:** `P0.1`  
+**Last Verified Commit:** *(none yet — initial documentation drop)*
+
+---
+
+## Task Tracker
+
+### Phase 0 — Repository Scaffold & 3D Proof of Concept
+- [ ] `P0.1` — Monorepo Scaffold & Tooling
+- [ ] `P0.2` — Shared Schemas & Core Geometry Proof
+- [ ] `P0.3` — Thin Renderer Factory & JSON-Driven 3D Room Proof
+
+### Phase 1 — Core Data Model, Persistence & 2D/3D Workspace
+- [ ] `P1.1` — Full Domain Schemas & Invariant Validators
+- [ ] `P1.2` — Wall Segmentation Builder (Doors & Windows)
+- [ ] `P1.3` — SQLite Persistence & Project REST API
+- [ ] `P1.4` — 2D SVG/Canvas Plan Editor
+- [ ] `P1.5` — Synchronized 3D Viewport, Workspace Shell & Autosave
+
+### Phase 2 — Floor-Plan Intake, Calibration & Assisted Tracing
+- [ ] `P2.1` — Local Asset Upload API & Security Validation
+- [ ] `P2.2` — Two-Point Scale Calibration Engine & UI
+- [ ] `P2.3` — Tracing Workflow, True North & Provenance Styling
+- [ ] `P2.4` — Assisted Plan Extraction Interface (`IPlanExtractor`)
+
+### Phase 3 — Scenarios, Command History & Deterministic Geometry Engine
+- [ ] `P3.1` — Command Engine & Undo/Redo Stack
+- [ ] `P3.2` — Scenario Branching, Diff & Atomic Approval API
+- [ ] `P3.3` — 2D/3D OBB Collision & Clearance Engine
+- [ ] `P3.4` — Scenario Comparison UI
+
+### Phase 4 — Provider-Agnostic AI Assistant & Tool Dispatcher
+- [ ] `P4.1` — Compact Context Serializer
+- [ ] `P4.2` — Schema-Validated `ToolDispatcher`
+- [ ] `P4.3` — `IAssistantProvider` & Privacy Gate
+- [ ] `P4.4` — Assistant Sidebar UI & Tool Audit Log
+
+### Phase 5 — Sun Position & Shadow Study
+- [ ] `P5.1` — Deterministic Solar Engine (`astronomy-engine`)
+- [ ] `P5.2` — 3D Sun Rig, Shadow Maps & Time Scrubber UI
+- [ ] `P5.3` — Register Solar Tools in `ToolDispatcher`
+
+### Phase 6 — Material Estimates & 1D Board Cut Lists
+- [ ] `P6.1` — Surface & Linear Quantity Engine
+- [ ] `P6.2` — 1D Cutting-Stock Optimizer (Best-Fit Decreasing)
+- [ ] `P6.3` — Materials & Cut-List UI, Pricing & Report Export
+
+### Phase 7 — Advanced Capture, Rich glTF Assets & Optional WebGPU Upgrades
+- [ ] `P7.1` — glTF/GLB Asset Library Bound to Domain Dimensions
+- [ ] `P7.2` — LiDAR / Point-Cloud / Photo Reference Alignment
+- [ ] `P7.3` — WebGPU Performance Mode (`WebGPURenderer`)
+
+---
+
+## Session Log
+*(Append an entry after every completed task ID)*
+
+```markdown
+### YYYY-MM-DD — Task P0.X
+- **Files changed:** ...
+- **Commands run:** `pnpm build`, `pnpm lint`, `pnpm test`
+- **Results:** PASS / FAIL
+- **Known issues / notes:** ...
+```
