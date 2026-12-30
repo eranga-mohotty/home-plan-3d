@@ -1,0 +1,325 @@
+import {
+  ProjectExportEnvelopeSchema,
+  ProjectSchema,
+  ScenarioSchema,
+  UnitSystemSchema,
+  type ModelSnapshot,
+  type Project,
+  type ProjectExportEnvelope,
+  type Scenario,
+  type UnitSystem,
+} from "@hometwin/shared-schemas";
+
+export interface HealthResponse {
+  status: "ok";
+  service: string;
+  schemaVersion: string;
+  timestamp: string;
+}
+
+export interface ProjectSummary {
+  id: string;
+  name: string;
+  description: string | null;
+  unitSystem: UnitSystem;
+  updatedAt: string;
+  createdAt: string;
+}
+
+export interface CreateProjectInput {
+  id?: string;
+  name: string;
+  description?: string | null;
+  displayUnitSystem?: UnitSystem;
+  northAngleDegrees?: number;
+  location?: Project["location"];
+  baseScenarioId?: string;
+  activeScenarioId?: string;
+}
+
+export type UpdateProjectInput = Partial<Omit<Project, "id">> & {
+  description?: string | null;
+};
+
+export interface UpdateScenarioInput {
+  name?: string;
+  snapshot?: ModelSnapshot;
+  assumptions?: string[];
+}
+
+export interface ImportedProjectResult {
+  project: Project;
+  scenarios: Scenario[];
+}
+
+export interface ApiErrorOptions {
+  code: string;
+  message: string;
+  status: number;
+  details?: unknown;
+}
+
+export class ApiError extends Error {
+  readonly code: string;
+  readonly status: number;
+  readonly details?: unknown;
+
+  constructor(options: ApiErrorOptions) {
+    super(options.message);
+    this.name = "ApiError";
+    this.code = options.code;
+    this.status = options.status;
+    if (options.details !== undefined) {
+      this.details = options.details;
+    }
+  }
+}
+
+export interface ApiClientOptions {
+  baseUrl?: string;
+  fetchImpl?: typeof fetch;
+}
+
+type SafeParseResult<T> =
+  | { success: true; data: T }
+  | { success: false; error: { issues: unknown } };
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isNonEmptyString(value: unknown): value is string {
+  return typeof value === "string" && value.length > 0;
+}
+
+function invalidResponseError(status: number, message: string, details?: unknown): ApiError {
+  return new ApiError({ code: "ERR_INVALID_RESPONSE", message, status, details });
+}
+
+function parseWithSchema<T>(
+  label: string,
+  payload: unknown,
+  status: number,
+  parseFn: (input: unknown) => SafeParseResult<T>,
+): T {
+  const result = parseFn(payload);
+  if (!result.success) {
+    throw invalidResponseError(status, `Invalid ${label} response payload`, result.error.issues);
+  }
+  return result.data;
+}
+
+function parseHealthResponse(payload: unknown, status: number): HealthResponse {
+  if (
+    !isRecord(payload) ||
+    payload.status !== "ok" ||
+    !isNonEmptyString(payload.service) ||
+    !isNonEmptyString(payload.schemaVersion) ||
+    !isNonEmptyString(payload.timestamp)
+  ) {
+    throw invalidResponseError(status, "Invalid /api/health response payload");
+  }
+  return {
+    status: "ok",
+    service: payload.service,
+    schemaVersion: payload.schemaVersion,
+    timestamp: payload.timestamp,
+  };
+}
+
+function parseProjectSummary(value: unknown, status: number): ProjectSummary {
+  if (
+    !isRecord(value) ||
+    !isNonEmptyString(value.id) ||
+    !isNonEmptyString(value.name) ||
+    !(value.description === null || typeof value.description === "string") ||
+    typeof value.updatedAt !== "string" ||
+    typeof value.createdAt !== "string"
+  ) {
+    throw invalidResponseError(status, "Invalid project summary payload");
+  }
+  const unitSystem = parseWithSchema("project summary unitSystem", value.unitSystem, status, (v) =>
+    UnitSystemSchema.safeParse(v),
+  );
+  return {
+    id: value.id,
+    name: value.name,
+    description: value.description,
+    unitSystem,
+    updatedAt: value.updatedAt,
+    createdAt: value.createdAt,
+  };
+}
+
+function parseProjectSummaryList(payload: unknown, status: number): ProjectSummary[] {
+  if (!Array.isArray(payload)) {
+    throw invalidResponseError(status, "Expected an array of project summaries");
+  }
+  return payload.map((item) => parseProjectSummary(item, status));
+}
+
+function parseScenarioList(payload: unknown, status: number): Scenario[] {
+  if (!Array.isArray(payload)) {
+    throw invalidResponseError(status, "Expected an array of scenarios");
+  }
+  return payload.map((item) =>
+    parseWithSchema("scenario", item, status, (v) => ScenarioSchema.safeParse(v)),
+  );
+}
+
+function parseImportedProjectResult(payload: unknown, status: number): ImportedProjectResult {
+  if (!isRecord(payload) || !Array.isArray(payload.scenarios) || payload.scenarios.length === 0) {
+    throw invalidResponseError(status, "Invalid imported project response payload");
+  }
+  const project = parseWithSchema("project", payload.project, status, (v) => ProjectSchema.safeParse(v));
+  const scenarios = payload.scenarios.map((s) =>
+    parseWithSchema("scenario", s, status, (v) => ScenarioSchema.safeParse(v)),
+  );
+  return { project, scenarios };
+}
+
+async function parseErrorResponse(response: Response): Promise<ApiError> {
+  const rawText = await response.text().catch(() => "");
+  if (rawText.length > 0) {
+    try {
+      const body: unknown = JSON.parse(rawText);
+      if (isRecord(body) && isRecord(body.error)) {
+        const { code, message, details } = body.error;
+        if (typeof code === "string" && typeof message === "string") {
+          return new ApiError({ code, message, status: response.status, details });
+        }
+      }
+    } catch {
+      // Fall through to generic HTTP error when body is not JSON.
+    }
+  }
+  return new ApiError({
+    code: `ERR_HTTP_${response.status}`,
+    message: rawText || response.statusText || `Request failed with status ${response.status}`,
+    status: response.status,
+  });
+}
+
+async function readJsonPayload(response: Response): Promise<unknown> {
+  try {
+    return await response.json();
+  } catch (error) {
+    throw invalidResponseError(
+      response.status,
+      "Expected valid JSON response from server",
+      error instanceof Error ? error.message : undefined,
+    );
+  }
+}
+
+export function createApiClient(options: ApiClientOptions = {}) {
+  const rawBase = options.baseUrl ?? "";
+  const baseUrl = rawBase.endsWith("/") ? rawBase.slice(0, -1) : rawBase;
+  const getFetch = (): typeof fetch => options.fetchImpl ?? globalThis.fetch;
+
+  async function request(path: string, init?: RequestInit): Promise<Response> {
+    const response = await getFetch()(`${baseUrl}${path}`, init);
+    if (!response.ok) {
+      throw await parseErrorResponse(response);
+    }
+    return response;
+  }
+
+  async function requestJson(path: string, init?: RequestInit) {
+    const response = await request(path, init);
+    return { status: response.status, data: await readJsonPayload(response) };
+  }
+
+  const jsonInit = (method: string, body: unknown, signal?: AbortSignal): RequestInit => ({
+    method,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+    ...(signal ? { signal } : {}),
+  });
+
+  const signalInit = (signal?: AbortSignal): RequestInit | undefined => (signal ? { signal } : undefined);
+
+  return {
+    async getHealth(signal?: AbortSignal): Promise<HealthResponse> {
+      const { status, data } = await requestJson("/api/health", signalInit(signal));
+      return parseHealthResponse(data, status);
+    },
+    async listProjects(signal?: AbortSignal): Promise<ProjectSummary[]> {
+      const { status, data } = await requestJson("/api/projects", signalInit(signal));
+      return parseProjectSummaryList(data, status);
+    },
+    async getProject(id: string, signal?: AbortSignal): Promise<Project> {
+      const { status, data } = await requestJson(`/api/projects/${encodeURIComponent(id)}`, signalInit(signal));
+      return parseWithSchema("project", data, status, (v) => ProjectSchema.safeParse(v));
+    },
+    async createProject(input: CreateProjectInput, signal?: AbortSignal): Promise<Project> {
+      const { status, data } = await requestJson("/api/projects", jsonInit("POST", input, signal));
+      return parseWithSchema("project", data, status, (v) => ProjectSchema.safeParse(v));
+    },
+    async updateProject(id: string, patch: UpdateProjectInput, signal?: AbortSignal): Promise<Project> {
+      const { status, data } = await requestJson(
+        `/api/projects/${encodeURIComponent(id)}`,
+        jsonInit("PATCH", patch, signal),
+      );
+      return parseWithSchema("project", data, status, (v) => ProjectSchema.safeParse(v));
+    },
+    async deleteProject(id: string, signal?: AbortSignal): Promise<void> {
+      await request(`/api/projects/${encodeURIComponent(id)}`, { method: "DELETE", ...signalInit(signal) });
+    },
+    async exportProject(id: string, signal?: AbortSignal): Promise<ProjectExportEnvelope> {
+      const { status, data } = await requestJson(
+        `/api/projects/${encodeURIComponent(id)}/export`,
+        signalInit(signal),
+      );
+      return parseWithSchema("project export envelope", data, status, (v) =>
+        ProjectExportEnvelopeSchema.safeParse(v),
+      );
+    },
+    async importProject(envelope: ProjectExportEnvelope, signal?: AbortSignal): Promise<ImportedProjectResult> {
+      const validated = ProjectExportEnvelopeSchema.parse(envelope);
+      const { status, data } = await requestJson("/api/projects/import", jsonInit("POST", validated, signal));
+      return parseImportedProjectResult(data, status);
+    },
+    async listScenarios(projectId: string, signal?: AbortSignal): Promise<Scenario[]> {
+      const { status, data } = await requestJson(
+        `/api/projects/${encodeURIComponent(projectId)}/scenarios`,
+        signalInit(signal),
+      );
+      return parseScenarioList(data, status);
+    },
+    async getScenario(projectId: string, scenarioId: string, signal?: AbortSignal): Promise<Scenario> {
+      const { status, data } = await requestJson(
+        `/api/projects/${encodeURIComponent(projectId)}/scenarios/${encodeURIComponent(scenarioId)}`,
+        signalInit(signal),
+      );
+      return parseWithSchema("scenario", data, status, (v) => ScenarioSchema.safeParse(v));
+    },
+    async updateScenario(
+      projectId: string,
+      scenarioId: string,
+      patch: UpdateScenarioInput,
+      signal?: AbortSignal,
+    ): Promise<Scenario> {
+      const { status, data } = await requestJson(
+        `/api/projects/${encodeURIComponent(projectId)}/scenarios/${encodeURIComponent(scenarioId)}`,
+        jsonInit("PATCH", patch, signal),
+      );
+      return parseWithSchema("scenario", data, status, (v) => ScenarioSchema.safeParse(v));
+    },
+  };
+}
+
+export type ApiClient = ReturnType<typeof createApiClient>;
+
+const defaultClient = createApiClient();
+export const getHealth = (signal?: AbortSignal) => defaultClient.getHealth(signal);
+export const listProjects = (signal?: AbortSignal) => defaultClient.listProjects(signal);
+export const getProject = (id: string, signal?: AbortSignal) => defaultClient.getProject(id, signal);
+export const createProject = (input: CreateProjectInput, signal?: AbortSignal) => defaultClient.createProject(input, signal);
+export const updateProject = (id: string, patch: UpdateProjectInput, signal?: AbortSignal) => defaultClient.updateProject(id, patch, signal);
+export const deleteProject = (id: string, signal?: AbortSignal) => defaultClient.deleteProject(id, signal);
+export const exportProject = (id: string, signal?: AbortSignal) => defaultClient.exportProject(id, signal);
+export const importProject = (envelope: ProjectExportEnvelope, signal?: AbortSignal) => defaultClient.importProject(envelope, signal);
+export const listScenarios = (projectId: string, signal?: AbortSignal) => defaultClient.listScenarios(projectId, signal);
+export const getScenario = (projectId: string, scenarioId: string, signal?: AbortSignal) => defaultClient.getScenario(projectId, scenarioId, signal);
+export const updateScenario = (projectId: string, scenarioId: string, patch: UpdateScenarioInput, signal?: AbortSignal) => defaultClient.updateScenario(projectId, scenarioId, patch, signal);

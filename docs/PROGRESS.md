@@ -1,8 +1,8 @@
 # HomeTwin — Implementation Progress Checkpoint (`docs/PROGRESS.md`)
 
-**Active Phase:** Phase 1 — Core Data Model, Persistence & 2D/3D Workspace  
-**Next Queued Task:** `P1.1`  
-**Last Verified Commit:** `515feea` (`P0.1`; `P0.2`/`P0.3` pending tag `phase-0-complete`)
+**Active Phase:** Phase 2 — Floor-Plan Intake, Calibration & Assisted Tracing  
+**Next Queued Task:** `P2.1`  
+**Last Verified Commit:** `c4c06d7` (`phase-0-complete`; Phase 1 pending tag `phase-1-complete`)
 
 ---
 
@@ -14,11 +14,11 @@
 - [x] `P0.3` — Thin Renderer Factory & JSON-Driven 3D Room Proof
 
 ### Phase 1 — Core Data Model, Persistence & 2D/3D Workspace
-- [ ] `P1.1` — Full Domain Schemas & Invariant Validators
-- [ ] `P1.2` — Wall Segmentation Builder (Doors & Windows)
-- [ ] `P1.3` — SQLite Persistence & Project REST API
-- [ ] `P1.4` — 2D SVG/Canvas Plan Editor
-- [ ] `P1.5` — Synchronized 3D Viewport, Workspace Shell & Autosave
+- [x] `P1.1` — Full Domain Schemas & Invariant Validators
+- [x] `P1.2` — Wall Segmentation Builder (Doors & Windows)
+- [x] `P1.3` — SQLite Persistence & Project REST API
+- [x] `P1.4` — 2D SVG/Canvas Plan Editor
+- [x] `P1.5` — Synchronized 3D Viewport, Workspace Shell & Autosave
 
 ### Phase 2 — Floor-Plan Intake, Calibration & Assisted Tracing
 - [ ] `P2.1` — Local Asset Upload API & Security Validation
@@ -86,5 +86,27 @@
   - Vite warns on bundle chunk > 500 kB due to Three.js + R3F; acceptable in Phase 0.
   - Visual browser verification against `pnpm dev` can be performed alongside Playwright E2E milestones in Phase 1 (headless WebGL fallback via `CanvasErrorBoundary` is in place).
   - GitHub push returned 403 because this conversation is not yet attached to a project with `eranga-mohotty/home-plan-3d`; local commits and tag `phase-0-complete` are ready to push once enabled.
+
+### 2026-12-30 — Tasks P1.1–P1.5 (Phase 1 Complete)
+- **Files changed:**
+  - `packages/shared-schemas/src/{project.ts,scenario.ts,tools.ts,domain.test.ts,index.ts}`
+  - `packages/geometry-core/src/{wall-segments.ts,wall-segments.test.ts,index.ts}`
+  - `apps/backend/src/infrastructure/db/{schema.ts,database.ts,ProjectRepository.ts,ScenarioRepository.ts,index.ts}`
+  - `apps/backend/src/api/{project-route-helpers.ts,projects.routes.ts,projects.routes.test.ts,scenarios.routes.ts,scenarios.routes.test.ts}` & `apps/backend/src/server.ts`
+  - `apps/frontend/package.json`, `pnpm-lock.yaml`, `apps/frontend/index.html`, `apps/frontend/src/App.tsx`
+  - `apps/frontend/src/features/editor-2d/{planEditorModel.ts,planEditorModel.test.ts,PlanEditor2D.tsx,PlanEditor2D.css,PlanEditor2D.test.tsx,index.ts}`
+  - `apps/frontend/src/three/{sceneModel.ts,sceneModel.test.ts,WallMesh.tsx,ObjectMesh.tsx,SceneRoot.tsx,index.ts}`
+  - `apps/frontend/src/shared/{api.ts,api.test.ts,workspaceModel.ts,workspaceModel.test.ts,useAutosave.ts,index.ts}`
+  - `apps/frontend/src/app/{WorkspaceShell.tsx,WorkspaceShell.css,WorkspaceShell.test.tsx,HierarchyPanel.tsx,InspectorPanel.tsx}`
+  - `playwright.config.ts`, `tests/e2e/phase1.spec.ts`, `docs/PROGRESS.md`
+- **Commands run:** `pnpm build && pnpm lint && pnpm test`, `pnpm --filter @hometwin/frontend build && pnpm test:e2e`
+- **Results:** PASS — all 4 workspaces built, ESLint + recursive typecheck passed (0 errors/warnings), Vitest passed (`19/19` test files, `90/90` tests), Playwright E2E #1 passed (`1/1`, 9.2s, 0 console errors, 0 page errors, live SQLite persistence + 2D SVG + 3D WebGL canvas under SwiftShader).
+- **Known issues / notes:**
+  - Added inline SVG favicon in `apps/frontend/index.html` after E2E #1 caught a `/favicon.ico` 404 console error.
+  - `@react-three/fiber@9.8.2` internally instantiates `THREE.Clock` (3 benign deprecation warnings per run; zero `THREE.Clock` references in repo source).
+  - `GeometryTypeSchema` has 9 variants including `composite_counter`; all 9 are rendered in `ObjectMesh.tsx`.
+  - Phase 3.2 will harden `PATCH /api/projects/:id/scenarios/:sid` with `draft`/`ERR_SCENARIO_READONLY` guards and command operations.
+  - `pnpm@12.21.0` forwards literal `--` to Vite; `playwright.config.ts` omits `--` before `--host 127.0.0.1`.
+  - Phase 2 prep slices (`P2.1a` storage, `P2.2a` calibration, `P2.4a` plan-extractor) remain uncommitted in working tree pending Phase 2 completion.
 
 

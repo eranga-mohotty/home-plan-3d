@@ -2,9 +2,17 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { SCHEMA_VERSION } from "@hometwin/shared-schemas";
 import Fastify, { type FastifyInstance } from "fastify";
+import type { Kysely } from "kysely";
+import { projectRoutes } from "./api/projects.routes.js";
+import { scenarioRoutes } from "./api/scenarios.routes.js";
+import {
+  initDatabase,
+  type HomeTwinDatabase,
+} from "./infrastructure/db/index.js";
 
 const DEFAULT_PORT = 3001;
 const DEFAULT_HOST = "127.0.0.1";
+const DEFAULT_DB_RELATIVE_PATH = "data/hometwin.sqlite";
 
 export interface HealthResponse {
   status: "ok";
@@ -15,10 +23,27 @@ export interface HealthResponse {
 
 export interface BuildServerOptions {
   logger?: boolean;
+  dbPath?: string;
+  /** Externally managed Kysely instance; caller is responsible for closing it. */
+  db?: Kysely<HomeTwinDatabase>;
 }
 
 export function buildServer(options: BuildServerOptions = {}): FastifyInstance {
   const server = Fastify({ logger: options.logger ?? false });
+
+  const ownedConnection = options.db
+    ? null
+    : initDatabase(options.dbPath ?? ":memory:");
+  const db = options.db ?? ownedConnection?.db;
+  if (!db) {
+    throw new Error("Failed to initialize database connection");
+  }
+
+  if (ownedConnection) {
+    server.addHook("onClose", async () => {
+      await ownedConnection.close();
+    });
+  }
 
   server.get<{ Reply: HealthResponse }>("/api/health", async () => ({
     status: "ok",
@@ -26,6 +51,9 @@ export function buildServer(options: BuildServerOptions = {}): FastifyInstance {
     schemaVersion: SCHEMA_VERSION,
     timestamp: new Date().toISOString(),
   }));
+
+  server.register(projectRoutes, { db });
+  server.register(scenarioRoutes, { db });
 
   return server;
 }
@@ -56,7 +84,10 @@ function isEntryPoint(): boolean {
 async function start(): Promise<void> {
   const port = parsePort(process.env.PORT);
   const host = process.env.HOST?.trim() || DEFAULT_HOST;
-  const server = buildServer({ logger: true });
+  const dbPath =
+    process.env.DB_PATH?.trim() ||
+    resolve(process.cwd(), DEFAULT_DB_RELATIVE_PATH);
+  const server = buildServer({ logger: true, dbPath });
 
   try {
     await server.listen({ port, host });

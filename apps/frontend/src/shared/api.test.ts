@@ -1,0 +1,230 @@
+import { ProjectExportEnvelopeSchema } from "@hometwin/shared-schemas";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import rawRectRoom from "../../../../samples/rect-room.hometwin.json";
+import {
+  ApiError,
+  createApiClient,
+  createProject,
+  deleteProject,
+  exportProject,
+  getHealth,
+  getProject,
+  getScenario,
+  importProject,
+  listProjects,
+  listScenarios,
+  updateProject,
+  updateScenario,
+} from "./api";
+
+const sampleEnvelope = ProjectExportEnvelopeSchema.parse(rawRectRoom);
+const sampleProject = sampleEnvelope.project;
+const sampleScenarios = sampleEnvelope.scenarios;
+
+function jsonResponse(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
+describe("shared api client", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("checks /api/health and validates the payload", async () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      jsonResponse({
+        status: "ok",
+        service: "@hometwin/backend",
+        schemaVersion: "1.0.0",
+        timestamp: "2026-12-30T00:00:00.000Z",
+      }),
+    );
+
+    const health = await getHealth();
+    expect(health.status).toBe("ok");
+    expect(health.service).toBe("@hometwin/backend");
+    expect(fetchMock).toHaveBeenCalledWith("/api/health", undefined);
+  });
+
+  it("lists, gets, creates, updates, and deletes projects", async () => {
+    const summary = {
+      id: sampleProject.id,
+      name: sampleProject.name,
+      description: "Golden room fixture",
+      unitSystem: sampleProject.displayUnitSystem,
+      createdAt: sampleProject.createdAt,
+      updatedAt: sampleProject.updatedAt,
+    };
+
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(jsonResponse([summary]))
+      .mockResolvedValueOnce(jsonResponse(sampleProject))
+      .mockResolvedValueOnce(jsonResponse(sampleProject, 201))
+      .mockResolvedValueOnce(
+        jsonResponse({ ...sampleProject, name: "Renamed Study" }),
+      )
+      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+
+    const listed = await listProjects();
+    expect(listed).toEqual([summary]);
+
+    const fetched = await getProject("proj/with space");
+    expect(fetched).toEqual(sampleProject);
+    expect(fetchMock.mock.calls[1]?.[0]).toBe("/api/projects/proj%2Fwith%20space");
+
+    const created = await createProject({
+      name: sampleProject.name,
+      displayUnitSystem: "metric",
+      description: "Golden room fixture",
+    });
+    expect(created.id).toBe(sampleProject.id);
+    expect(fetchMock.mock.calls[2]?.[1]).toMatchObject({
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+    });
+
+    const updated = await updateProject(sampleProject.id, { name: "Renamed Study" });
+    expect(updated.name).toBe("Renamed Study");
+    expect(fetchMock.mock.calls[3]?.[1]).toMatchObject({ method: "PATCH" });
+
+    await expect(deleteProject(sampleProject.id)).resolves.toBeUndefined();
+    expect(fetchMock.mock.calls[4]?.[1]).toMatchObject({ method: "DELETE" });
+  });
+
+  it("exports and imports project envelopes with schema validation", async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(jsonResponse(sampleEnvelope))
+      .mockResolvedValueOnce(
+        jsonResponse({ project: sampleProject, scenarios: sampleScenarios }, 201),
+      );
+
+    const exported = await exportProject(sampleProject.id);
+    expect(exported).toEqual(sampleEnvelope);
+    expect(fetchMock.mock.calls[0]?.[0]).toBe(`/api/projects/${sampleProject.id}/export`);
+
+    const imported = await importProject(sampleEnvelope);
+    expect(imported.project).toEqual(sampleProject);
+    expect(imported.scenarios).toHaveLength(1);
+    expect(fetchMock.mock.calls[1]?.[0]).toBe("/api/projects/import");
+    expect(fetchMock.mock.calls[1]?.[1]).toMatchObject({ method: "POST" });
+  });
+
+  it("preserves backend { code, message, status } details on ApiError", async () => {
+    const mockFetch = vi.fn<typeof fetch>().mockResolvedValueOnce(
+      jsonResponse(
+        {
+          error: {
+            code: "ERR_NOT_FOUND",
+            message: "Project not found",
+            details: { id: "missing-id" },
+          },
+        },
+        404,
+      ),
+    );
+    const client = createApiClient({ baseUrl: "http://127.0.0.1:3001/", fetchImpl: mockFetch });
+
+    await expect(client.getProject("missing-id")).rejects.toMatchObject({
+      name: "ApiError",
+      code: "ERR_NOT_FOUND",
+      message: "Project not found",
+      status: 404,
+      details: { id: "missing-id" },
+    });
+    expect(mockFetch).toHaveBeenCalledWith("http://127.0.0.1:3001/api/projects/missing-id", undefined);
+  });
+
+  it("falls back to HTTP status error for non-JSON error responses", async () => {
+    const mockFetch = vi.fn<typeof fetch>().mockResolvedValueOnce(
+      new Response("Service unavailable", { status: 503, statusText: "Service Unavailable" }),
+    );
+    const client = createApiClient({ fetchImpl: mockFetch });
+
+    try {
+      await client.listProjects();
+      throw new Error("Expected ApiError");
+    } catch (error) {
+      expect(error).toBeInstanceOf(ApiError);
+      if (error instanceof ApiError) {
+        expect(error.code).toBe("ERR_HTTP_503");
+        expect(error.status).toBe(503);
+        expect(error.message).toBe("Service unavailable");
+      }
+    }
+  });
+
+  it("throws ApiError with ERR_INVALID_RESPONSE when payload violates schema", async () => {
+    const mockFetch = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(jsonResponse({ id: "bad-project", name: "" }))
+      .mockResolvedValueOnce(jsonResponse({ schemaVersion: "9.9.9", project: sampleProject }, 200))
+      .mockResolvedValueOnce(
+        jsonResponse([{ id: "p1", name: "Ok", description: null, unitSystem: "metric", createdAt: "2026-12-30T00:00:00.000Z", updatedAt: "2026-12-30T00:00:00.000Z" }]),
+      );
+    const client = createApiClient({ fetchImpl: mockFetch });
+
+    await expect(client.getProject("bad-project")).rejects.toMatchObject({
+      code: "ERR_INVALID_RESPONSE",
+      status: 200,
+    });
+    await expect(client.exportProject("proj-rect-01")).rejects.toMatchObject({
+      code: "ERR_INVALID_RESPONSE",
+      status: 200,
+    });
+    await expect(client.listProjects()).resolves.toHaveLength(1);
+  });
+
+  it("lists, gets, and updates scenarios with URL encoding and schema validation", async () => {
+    const baseScenario = sampleScenarios[0];
+    if (!baseScenario) {
+      throw new Error("Missing sample scenario");
+    }
+    const renamedScenario = { ...baseScenario, name: "Edited Base", assumptions: ["Measured"] };
+
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(jsonResponse([baseScenario]))
+      .mockResolvedValueOnce(jsonResponse(baseScenario))
+      .mockResolvedValueOnce(jsonResponse(renamedScenario))
+      .mockResolvedValueOnce(jsonResponse({ not: "an-array" }))
+      .mockResolvedValueOnce(jsonResponse({ ...baseScenario, id: "" }));
+
+    const listed = await listScenarios("proj/one");
+    expect(listed).toEqual([baseScenario]);
+    expect(fetchMock.mock.calls[0]?.[0]).toBe("/api/projects/proj%2Fone/scenarios");
+
+    const fetched = await getScenario("proj/one", "scen/base 1");
+    expect(fetched).toEqual(baseScenario);
+    expect(fetchMock.mock.calls[1]?.[0]).toBe(
+      "/api/projects/proj%2Fone/scenarios/scen%2Fbase%201",
+    );
+
+    const updated = await updateScenario(baseScenario.projectId, baseScenario.id, {
+      name: "Edited Base",
+      snapshot: baseScenario.snapshot,
+      assumptions: ["Measured"],
+    });
+    expect(updated).toEqual(renamedScenario);
+    expect(fetchMock.mock.calls[2]?.[0]).toBe(
+      `/api/projects/${baseScenario.projectId}/scenarios/${baseScenario.id}`,
+    );
+    expect(fetchMock.mock.calls[2]?.[1]).toMatchObject({
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+    });
+
+    await expect(listScenarios(baseScenario.projectId)).rejects.toMatchObject({
+      code: "ERR_INVALID_RESPONSE",
+      status: 200,
+    });
+    await expect(getScenario(baseScenario.projectId, baseScenario.id)).rejects.toMatchObject({
+      code: "ERR_INVALID_RESPONSE",
+      status: 200,
+    });
+  });
+});
